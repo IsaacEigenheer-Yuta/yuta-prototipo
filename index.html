@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FactoryOps — Omega Sense v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06030e;--bg2:#0c0818;--bg3:#120e22;--bg4:#1b1532;--bg5:#231c40;
+  --pu:#7b2fbe;--pu2:#9b45d8;--pu3:#5b1f8e;--pu-dim:#2e1a50;--pu-glow:rgba(123,47,190,.25);
+  --crimson:#8b1515;--crimson2:#b01c1c;--gold:#c8941a;--gold2:#e0ab22;
+  --green:#1a8c4e;--green2:#22c55e;--red:#c0392b;--red2:#ef4444;
+  --text:#ede8fa;--text2:#a898cc;--text3:#6a5a80;--border:#2a1e48;--border2:#3a2a60;
+}
+[data-theme="light"]{
+  --bg:#f2eff7;--bg2:#e8e3f0;--bg3:#ffffff;--bg4:#ddd6e8;--bg5:#d0c8de;
+  --pu:#7b2fbe;--pu2:#6a22a8;--pu3:#8b3fd0;--pu-dim:#ece4f7;--pu-glow:rgba(123,47,190,.12);
+  --crimson:#b81c1c;--crimson2:#d32f2f;--gold:#b58517;--gold2:#a07010;
+  --green:#1a8c4e;--green2:#16793f;--red:#c0392b;--red2:#e74c3c;
+  --text:#1a1428;--text2:#4a3d60;--text3:#7a6d90;--border:#d8d0e5;--border2:#c0b5d5;
+}
+[data-theme="light"] body::before{display:none}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;overflow:hidden}
+.mono{font-family:'Space Mono',monospace}
+
+/* SCAN LINE EFFECT */
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(123,47,190,.015) 2px,rgba(123,47,190,.015) 4px);pointer-events:none;z-index:9999}
+
+/* LAYOUT */
+.app{display:grid;grid-template-rows:48px 1fr;grid-template-columns:200px 1fr 240px;height:100vh;overflow:hidden}
+.topbar{grid-column:1/-1;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:16px;z-index:100}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+.main{overflow:hidden;display:flex;flex-direction:column}
+.rightpanel{background:var(--bg2);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+
+/* TOPBAR */
+.logo{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;letter-spacing:-.3px;white-space:nowrap}
+.logo-mark{width:22px;height:22px;border-radius:5px;background:var(--pu);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;font-family:'Space Mono',monospace}
+.tb-sep{width:1px;height:20px;background:var(--border2);flex-shrink:0}
+.tb-tag{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text3)}
+.tb-tag b{color:var(--text2);font-weight:500}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.badge{display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.3px;border:1px solid}
+.badge-ok{background:rgba(26,140,78,.12);border-color:rgba(26,140,78,.3);color:var(--green2)}
+.badge-warn{background:rgba(200,148,26,.12);border-color:rgba(200,148,26,.3);color:var(--gold2)}
+.badge-crit{background:rgba(192,57,43,.12);border-color:rgba(192,57,43,.3);color:var(--red2)}
+.dot-pulse{width:5px;height:5px;border-radius:50%;animation:pulse 1.5s infinite}
+.dot-ok{background:var(--green2)}
+.dot-warn{background:var(--gold2)}
+.dot-crit{background:var(--red2)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.2}}
+.clock-box{display:flex;flex-direction:column;align-items:flex-end}
+.clock-time{font-family:'Space Mono',monospace;font-size:13px;color:var(--text2)}
+.clock-date{font-size:10px;color:var(--text3)}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--pu-dim);border:1px solid var(--pu3);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--pu2);cursor:pointer}
+
+/* TOPBAR BUTTONS */
+.tb-btn{background:transparent;border:1px solid var(--border2);border-radius:6px;padding:4px 10px;color:var(--text2);font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
+.tb-btn:hover{border-color:var(--pu3);color:var(--pu2)}
+.tb-btn svg{width:12px;height:12px}
+
+/* SIDEBAR */
+.sb-header{padding:14px 14px 8px;border-bottom:1px solid var(--border)}
+.sb-title{font-size:10px;letter-spacing:1.5px;font-weight:600;color:var(--text3);text-transform:uppercase}
+.asset-item{padding:10px 14px;cursor:pointer;transition:background .15s;border-left:3px solid transparent;display:flex;flex-direction:column;gap:4px}
+.asset-item:hover{background:var(--bg3)}
+.asset-item.active{background:var(--pu-dim);border-left-color:var(--pu)}
+.ai-name{font-size:13px;font-weight:500;color:var(--text)}
+.ai-type{font-size:10px;color:var(--text3)}
+.ai-meta{display:flex;align-items:center;justify-content:space-between}
+.ai-oee{font-family:'Space Mono',monospace;font-size:11px}
+.ai-dot{width:6px;height:6px;border-radius:50%}
+.dot-g{background:var(--green2);box-shadow:0 0 4px var(--green)}
+.dot-y{background:var(--gold2);box-shadow:0 0 4px var(--gold)}
+.dot-r{background:var(--red2);box-shadow:0 0 4px var(--red)}
+.sb-divider{height:1px;background:var(--border);margin:8px 0}
+.sb-section{padding:10px 14px}
+.sb-sect-title{font-size:9px;letter-spacing:1.5px;font-weight:600;color:var(--text3);text-transform:uppercase;margin-bottom:8px}
+.mesh-node{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.mesh-dot{width:8px;height:8px;border-radius:50%}
+.mesh-label{font-size:11px;color:var(--text2);flex:1}
+.mesh-val{font-family:'Space Mono',monospace;font-size:10px;color:var(--text3)}
+.mesh-bar{height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-top:2px}
+.mesh-bar-fill{height:100%;border-radius:2px}
+
+/* ACQUISITION TOGGLE */
+.acq-toggle{display:flex;flex-direction:column;gap:6px;padding:8px}
+.acq-mode{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:6px;border:1px solid var(--border2);cursor:pointer;transition:all .15s}
+.acq-mode.active{background:var(--pu-dim);border-color:var(--pu3)}
+.acq-mode-label{font-size:11px;color:var(--text2)}
+.acq-mode.active .acq-mode-label{color:var(--pu2)}
+.switch{width:28px;height:14px;border-radius:7px;background:var(--bg4);border:1px solid var(--border2);position:relative;transition:background .2s}
+.switch.on{background:var(--pu)}
+.switch::after{content:'';position:absolute;width:10px;height:10px;border-radius:50%;background:#fff;top:1px;left:1px;transition:left .2s}
+.switch.on::after{left:15px}
+
+/* MAIN TABS */
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0}
+.tab{padding:10px 16px;font-size:12px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.tab:hover{color:var(--text2)}
+.tab.active{color:var(--pu2);border-bottom-color:var(--pu)}
+.tab-badge{font-size:9px;background:var(--crimson);color:#fff;border-radius:8px;padding:1px 5px;font-weight:700}
+
+/* MAIN CONTENT */
+.tab-content{display:none;flex:1;overflow-y:auto;padding:14px;gap:12px;flex-direction:column}
+.tab-content.active{display:flex}
+.tab-content::-webkit-scrollbar{width:4px}
+.tab-content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* CARDS */
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.card-title{font-size:10px;font-weight:600;letter-spacing:1.2px;color:var(--text3);text-transform:uppercase}
+.card-action{font-size:10px;color:var(--pu2);cursor:pointer;border:none;background:transparent;font-family:'DM Sans',sans-serif}
+.card-action:hover{color:var(--pu2);text-decoration:underline}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
+.g-21{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.g-12{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+
+/* OEE RING */
+.oee-wrap{display:flex;align-items:center;gap:16px}
+.oee-canvas-wrap{position:relative;width:110px;height:110px;flex-shrink:0}
+.oee-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.oee-num{font-family:'Space Mono',monospace;font-size:20px;font-weight:700}
+.oee-lbl{font-size:8px;color:var(--text3);letter-spacing:1px;text-transform:uppercase}
+.bar-row{margin-bottom:8px}
+.bar-label{display:flex;justify-content:space-between;font-size:10px;margin-bottom:3px}
+.bar-label span:first-child{color:var(--text3)}
+.bar-track{height:4px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;border-radius:2px;transition:width .6s}
+
+/* KPI CARDS */
+.kpi{padding:12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi-pu::before{background:var(--pu)}
+.kpi-gold::before{background:var(--gold)}
+.kpi-green::before{background:var(--green)}
+.kpi-red::before{background:var(--red)}
+.kpi-label{font-size:9px;font-weight:600;letter-spacing:1.2px;color:var(--text3);text-transform:uppercase;margin-bottom:6px}
+.kpi-val{font-family:'Space Mono',monospace;font-size:22px;font-weight:700;line-height:1}
+.kpi-unit{font-size:11px;color:var(--text3)}
+.kpi-sub{font-size:10px;color:var(--text3);margin-top:4px}
+.kpi-delta{font-size:10px;margin-top:3px;font-family:'Space Mono',monospace}
+.delta-up{color:var(--red2)}
+.delta-dn{color:var(--green2)}
+
+/* PROCESS STATE */
+.proc-step{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:5px;border:1px solid transparent;margin-bottom:4px;font-size:11px;transition:all .2s}
+.proc-step.done{color:var(--text3)}
+.proc-step.active{background:rgba(123,47,190,.15);border-color:rgba(123,47,190,.35);color:var(--pu2)}
+.proc-step.pending{color:var(--text3);opacity:.4}
+.proc-icon{width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:7px;flex-shrink:0}
+.proc-icon.done{background:var(--bg5);color:var(--text3)}
+.proc-icon.active{background:var(--pu);color:#fff}
+.proc-icon.pending{background:var(--bg4);color:var(--text3)}
+.proc-dur{margin-left:auto;font-family:'Space Mono',monospace;font-size:9px}
+
+/* CHARTS */
+.chart-wrap{position:relative;width:100%}
+
+/* ALERTS */
+.alert-item{display:flex;gap:8px;padding:9px;border-radius:6px;margin-bottom:5px;border:1px solid transparent;cursor:pointer;transition:background .15s}
+.alert-item:hover{filter:brightness(1.1)}
+.alert-crit{background:rgba(139,21,21,.1);border-color:rgba(139,21,21,.3)}
+.alert-warn{background:rgba(200,148,26,.08);border-color:rgba(200,148,26,.2)}
+.alert-info{background:rgba(123,47,190,.08);border-color:rgba(123,47,190,.2)}
+.alert-ok{background:rgba(26,140,78,.08);border-color:rgba(26,140,78,.2)}
+.alert-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.ad-crit{background:var(--red2)}
+.ad-warn{background:var(--gold2)}
+.ad-info{background:var(--pu2)}
+.ad-ok{background:var(--green2)}
+.alert-msg{font-size:11px;line-height:1.4;color:var(--text)}
+.alert-meta{font-size:9px;color:var(--text3);margin-top:2px;font-family:'Space Mono',monospace;display:flex;gap:8px}
+
+/* CHAT */
+.chat-body{display:flex;flex-direction:column;height:100%}
+.chat-msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:4px}
+.chat-msgs::-webkit-scrollbar{width:3px}
+.chat-msgs::-webkit-scrollbar-thumb{background:var(--border2)}
+.msg{max-width:92%;padding:9px 11px;border-radius:7px;font-size:11px;line-height:1.55}
+.msg-user{background:rgba(123,47,190,.18);border:1px solid rgba(123,47,190,.3);align-self:flex-end;color:var(--pu2)}
+.msg-ai{background:var(--bg4);border:1px solid var(--border2);align-self:flex-start;color:var(--text)}
+.msg-label{font-size:9px;font-weight:600;letter-spacing:.5px;margin-bottom:4px;opacity:.65}
+.chat-input-area{padding:10px 0 0}
+.chat-presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.preset{background:var(--bg4);border:1px solid var(--border2);border-radius:20px;padding:4px 9px;font-size:10px;color:var(--text3);cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+.preset:hover{border-color:var(--pu3);color:var(--pu2)}
+.chat-row{display:flex;gap:7px}
+.chat-in{flex:1;background:var(--bg4);border:1px solid var(--border2);border-radius:7px;padding:8px 11px;color:var(--text);font-size:11px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s;resize:none}
+.chat-in:focus{border-color:var(--pu3)}
+.send-btn{background:var(--pu);border:none;border-radius:7px;width:34px;height:34px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s;flex-shrink:0}
+.send-btn:hover{background:var(--pu2)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed}
+.typing{display:flex;gap:4px;align-items:center;padding:9px 11px;background:var(--bg4);border:1px solid var(--border2);border-radius:7px;align-self:flex-start}
+.t-dot{width:5px;height:5px;border-radius:50%;background:var(--pu2);animation:blink 1.2s infinite}
+.t-dot:nth-child(2){animation-delay:.2s}.t-dot:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
+
+/* RIGHT PANEL */
+.rp-tabs{display:flex;border-bottom:1px solid var(--border)}
+.rp-tab{flex:1;padding:9px 6px;font-size:10px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;text-align:center;transition:all .15s}
+.rp-tab.active{color:var(--pu2);border-bottom-color:var(--pu)}
+.rp-content{display:none;flex-direction:column;gap:0;flex:1;overflow-y:auto}
+.rp-content.active{display:flex}
+.rp-content::-webkit-scrollbar{width:3px}
+.rp-content::-webkit-scrollbar-thumb{background:var(--border2)}
+.rp-section{padding:12px 14px;border-bottom:1px solid var(--border)}
+
+/* HEALTH MAP */
+.hmap-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
+.hmap-cell{aspect-ratio:1;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;transition:transform .15s}
+.hmap-cell:hover{transform:scale(1.1)}
+
+/* THRESHOLD SLIDERS */
+.thresh-item{margin-bottom:12px}
+.thresh-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:5px}
+.thresh-val{font-family:'Space Mono',monospace;font-size:11px;color:var(--pu2)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;background:var(--bg4);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--pu);cursor:pointer;border:2px solid var(--bg3)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--pu);cursor:pointer;border:2px solid var(--bg3)}
+
+/* INJECT FAULT BTN */
+.fault-btn{background:rgba(139,21,21,.15);border:1px solid rgba(139,21,21,.4);border-radius:7px;padding:8px 14px;color:var(--red2);font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;width:100%;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px}
+.fault-btn:hover{background:rgba(139,21,21,.25)}
+.export-btn{background:rgba(123,47,190,.12);border:1px solid rgba(123,47,190,.3);border-radius:7px;padding:8px 14px;color:var(--pu2);font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;width:100%;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px}
+.export-btn:hover{background:rgba(123,47,190,.2)}
+
+/* PRESCRIPTIONS */
+.presc-item{padding:10px;border-radius:6px;background:var(--bg4);border:1px solid var(--border2);margin-bottom:6px}
+.presc-title{font-size:11px;font-weight:500;color:var(--text);margin-bottom:3px;display:flex;align-items:center;gap:6px}
+.presc-status{font-size:9px;padding:1px 7px;border-radius:10px;font-weight:600}
+.ps-pending{background:rgba(200,148,26,.15);color:var(--gold2)}
+.ps-done{background:rgba(26,140,78,.12);color:var(--green2)}
+.presc-body{font-size:10px;color:var(--text3);line-height:1.4}
+
+/* TIMELINE */
+.tl-item{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+.tl-time{font-family:'Space Mono',monospace;font-size:9px;color:var(--text3);white-space:nowrap;width:40px;flex-shrink:0}
+.tl-dot-wrap{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.tl-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.tl-line{width:1px;flex:1;background:var(--border)}
+.tl-text{font-size:10px;color:var(--text2);line-height:1.4;padding-bottom:6px}
+
+/* SPARKLINE */
+.spark{display:flex;align-items:flex-end;gap:1px;height:24px;margin-top:6px}
+.spk-b{flex:1;border-radius:1px 1px 0 0;transition:height .3s}
+
+/* NOTIFICATION */
+.notif{position:fixed;top:56px;right:16px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--text);z-index:999;transform:translateY(-10px);opacity:0;transition:all .3s;max-width:260px;border-left:3px solid var(--pu)}
+.notif.show{transform:translateY(0);opacity:1}
+
+/* SCROLLBAR global */
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:20px;max-width:480px;width:90%;max-height:80vh;overflow-y:auto}
+.modal.modal-lg{max-width:680px}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.modal-close{margin-left:auto;background:transparent;border:none;color:var(--text3);font-size:18px;cursor:pointer;line-height:1}
+.modal-close:hover{color:var(--text)}
+
+/* DROPDOWN */
+.dropdown{position:relative}
+.dropdown-menu{display:none;position:absolute;top:calc(100% + 6px);right:0;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;min-width:160px;z-index:200;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.dropdown-menu.open{display:block}
+.dd-item{padding:8px 12px;font-size:11px;color:var(--text2);cursor:pointer;border-radius:5px;display:flex;align-items:center;gap:8px;transition:background .12s}
+.dd-item:hover{background:var(--bg4)}
+.dd-item.active{color:var(--pu2);background:var(--pu-dim)}
+
+/* ABOUT MODAL TABS */
+.abt-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:14px}
+.abt-tab{flex:1;padding:8px;font-size:11px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;text-align:center;transition:all .15s}
+.abt-tab.active{color:var(--pu2);border-bottom-color:var(--pu)}
+.abt-content{display:none}
+.abt-content.active{display:block}
+.abt-spec{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px}
+.abt-spec span:first-child{color:var(--text3)}
+.abt-spec span:last-child{color:var(--text2);font-family:'Space Mono',monospace;font-size:10px}
+.abt-section{font-size:9px;font-weight:600;letter-spacing:1.2px;color:var(--text3);text-transform:uppercase;margin:12px 0 6px}
+.abt-img{width:100%;max-height:160px;object-fit:contain;border-radius:8px;margin-bottom:12px;background:var(--bg4);padding:10px}
+.factory-step{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:11px;color:var(--text2)}
+.factory-step-num{width:22px;height:22px;border-radius:50%;background:var(--pu-dim);color:var(--pu2);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0}
+
+/* ASSET IMAGE */
+.ai-thumb{width:40px;height:30px;border-radius:4px;object-fit:cover;border:1px solid var(--border2)}
+.asset-hero{width:80px;height:56px;border-radius:6px;object-fit:cover;border:1px solid var(--border2)}
+
+/* MAINT TABLE */
+.maint-row{display:flex;gap:10px;padding:9px;border-radius:6px;margin-bottom:4px;border:1px solid var(--border);align-items:center;font-size:11px;transition:background .12s}
+.maint-row:hover{background:var(--bg4)}
+.maint-badge{font-size:9px;padding:2px 8px;border-radius:10px;font-weight:600;white-space:nowrap}
+.mb-prev{background:rgba(26,140,78,.12);color:var(--green2)}
+.mb-corr{background:rgba(192,57,43,.12);color:var(--red2)}
+.mb-pred{background:rgba(123,47,190,.12);color:var(--pu2)}
+.mb-done{color:var(--green2)}.mb-pending{color:var(--gold2)}.mb-sched{color:var(--text3)}
+
+/* ASSET DETAIL MODAL ENHANCEMENTS */
+.adm-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:14px;gap:0}
+.adm-tab{flex:1;padding:9px 6px;font-size:11px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;text-align:center;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px}
+.adm-tab:hover{color:var(--text2)}
+.adm-tab.active{color:var(--pu2);border-bottom-color:var(--pu);background:rgba(123,47,190,.06)}
+.adm-panel{display:none}
+.adm-panel.active{display:block}
+.adm-hero{display:flex;gap:16px;padding:14px;background:var(--bg4);border-radius:8px;border:1px solid var(--border);margin-bottom:14px}
+.adm-kpi-row{display:flex;gap:8px;margin-bottom:14px}
+.adm-kpi{flex:1;text-align:center;padding:10px 6px;background:var(--bg4);border-radius:7px;border:1px solid var(--border)}
+.adm-kpi-val{font-family:'Space Mono',monospace;font-size:18px;font-weight:700;line-height:1.1}
+.adm-kpi-lbl{font-size:8px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-top:3px}
+.adm-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:11px}
+.adm-row:last-child{border-bottom:none}
+.adm-row-key{color:var(--text3);display:flex;align-items:center;gap:6px}
+.adm-row-val{color:var(--text2);font-family:'Space Mono',monospace;font-size:10px;text-align:right;max-width:55%}
+.adm-section{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--text3);text-transform:uppercase;margin:14px 0 7px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+.adm-activity{display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:var(--bg4);border-radius:5px;margin-bottom:5px;font-size:11px;color:var(--text2);border:1px solid var(--border)}
+.adm-activity-icon{color:var(--pu2);flex-shrink:0;margin-top:1px}
+.adm-maint-item{display:flex;gap:10px;padding:8px 10px;border-radius:6px;background:var(--bg4);border:1px solid var(--border);margin-bottom:5px;font-size:11px;align-items:flex-start}
+.adm-comp-bar{height:5px;background:var(--bg5);border-radius:3px;overflow:hidden;margin-top:4px;margin-bottom:8px}
+.adm-comp-fill{height:100%;border-radius:3px;transition:width .6s}
+.adm-sensor-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:600;background:rgba(123,47,190,.12);border:1px solid rgba(123,47,190,.3);color:var(--pu2);margin-bottom:12px}
+.adm-status-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;border:1px solid}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo"><img src="png/yuta_logo.png" alt="Yuta" height="24" style="margin-right:4px">FactoryOps</div>
+  <div class="tb-sep"></div>
+  <div class="tb-tag"><b id="lineLabel" data-i18n="nav.line">Linha 1</b> — <span data-i18n="nav.plant">Planta Campinas</span></div>
+  <div class="tb-sep"></div>
+  <div id="sysStatus" class="badge badge-ok"><div class="dot-pulse dot-ok"></div>ONLINE</div>
+  <div class="tb-sep"></div>
+  <button class="tb-btn" onclick="openFaultModal()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+    <span data-i18n="nav.injectFault">Injetar Falha</span>
+  </button>
+  <button class="tb-btn" onclick="exportReport()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+    <span data-i18n="nav.report">Relatório</span>
+  </button>
+  <div class="tb-right">
+    <div class="dropdown">
+      <button class="tb-btn" onclick="toggleDD('themeDD')">🌓 <span data-i18n="nav.theme">Tema</span></button>
+      <div class="dropdown-menu" id="themeDD">
+        <div class="dd-item" onclick="setTheme('dark')">🌙 <span data-i18n="theme.dark">Escuro</span></div>
+        <div class="dd-item" onclick="setTheme('light')">☀️ <span data-i18n="theme.light">Claro</span></div>
+      </div>
+    </div>
+    <div class="dropdown">
+      <button class="tb-btn" onclick="toggleDD('langDD')">🌐 <span data-i18n="nav.lang">Idioma</span></button>
+      <div class="dropdown-menu" id="langDD">
+        <div class="dd-item" onclick="setLang('pt-BR')">🇧🇷 Português</div>
+        <div class="dd-item" onclick="setLang('en')">🇺🇸 English</div>
+      </div>
+    </div>
+    <button class="tb-btn" onclick="openAboutModal()">ℹ️ <span data-i18n="nav.about">Sobre</span></button>
+    <div class="tb-sep"></div>
+    <div class="clock-box">
+      <div class="clock-time" id="clock">--:--:--</div>
+      <div class="clock-date" id="cdate">---</div>
+    </div>
+    <div class="avatar">YU</div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sb-header">
+    <div class="sb-title">Ativos — Linha 1</div>
+  </div>
+  <div id="assetList" style="flex:1"></div>
+
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <div class="sb-sect-title">Modo de Aquisição</div>
+    <div class="acq-toggle" id="acqToggle"></div>
+  </div>
+
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <div class="sb-sect-title">Rede Mesh</div>
+    <div id="meshInfo"></div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:8px">
+      <span>Gateway</span><span class="mono" style="color:var(--green2)">YUT-GW-01</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:4px">
+      <span>Freq.</span><span class="mono">915 MHz</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:4px">
+      <span>Protocolo</span><span class="mono">802.15.4g</span>
+    </div>
+  </div>
+
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <div class="sb-sect-title">OEE Global — Linha</div>
+    <div style="font-family:'Space Mono',monospace;font-size:28px;font-weight:700;color:var(--pu2)" id="lineOEE">--</div>
+    <div style="font-size:10px;color:var(--text3);margin-top:2px">Overall Equipment Effectiveness</div>
+    <div style="height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-top:8px"><div id="lineOEEBar" style="height:100%;border-radius:2px;background:var(--pu);transition:width .6s"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:10px">
+      <div style="text-align:center">
+        <div style="font-size:9px;color:var(--text3)">Meta</div>
+        <div class="mono" style="font-size:12px;color:var(--gold2)">85%</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:9px;color:var(--text3)">Turno</div>
+        <div class="mono" style="font-size:12px" id="shiftOEE">--</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:9px;color:var(--text3)">Δ Ontem</div>
+        <div class="mono" style="font-size:12px" id="deltaOEE">--</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('overview')" id="tab-overview">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Visão Geral
+    </div>
+    <div class="tab" onclick="showTab('fft')" id="tab-fft">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Espectro FFT
+    </div>
+    <div class="tab" onclick="showTab('history')" id="tab-history">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Histórico OEE
+    </div>
+    <div class="tab" onclick="showTab('map')" id="tab-map">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+      Mapa de Saúde
+    </div>
+    <div class="tab" onclick="showTab('config')" id="tab-config">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93L17.66 6.34M6.34 17.66L4.93 19.07M4.93 4.93L6.34 6.34M17.66 17.66L19.07 19.07M2 12h2M20 12h2M12 2v2M12 20v2"/></svg>
+      <span data-i18n="tab.thresholds">Limiares</span>
+    </div>
+    <div class="tab" onclick="showTab('energy')" id="tab-energy">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <span data-i18n="tab.energy">Energia</span>
+    </div>
+    <div class="tab" onclick="showTab('maint')" id="tab-maint">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+      <span data-i18n="tab.maint">Manutenção</span>
+    </div>
+    <div class="tab" onclick="showTab('alerts')" id="tab-alerts" style="margin-left:auto">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <span data-i18n="tab.alerts">Alertas</span> <span class="tab-badge" id="alertBadge">0</span>
+    </div>
+  </div>
+
+  <!-- TAB: OVERVIEW -->
+  <div class="tab-content active" id="content-overview">
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-size:16px;font-weight:600;letter-spacing:-.3px" id="assetTitle">—</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px" id="assetSubtitle">—</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="badge" id="assetBadge">—</div>
+        <div style="font-size:10px;color:var(--text3);font-family:'Space Mono',monospace" id="lastSync">—</div>
+      </div>
+    </div>
+
+    <!-- OEE + Process -->
+    <div class="g-21">
+      <div class="card">
+        <div class="card-head"><div class="card-title">OEE — Eficiência Global</div></div>
+        <div class="oee-wrap">
+          <div class="oee-canvas-wrap">
+            <canvas id="oeeRing" width="110" height="110"></canvas>
+            <div class="oee-center">
+              <div class="oee-num" id="oeeNum">--</div>
+              <div class="oee-lbl">OEE</div>
+            </div>
+          </div>
+          <div style="flex:1" id="oeeBars"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Estado do Processo</div><div style="font-size:9px;font-family:'Space Mono',monospace;color:var(--pu2)" id="cycleCount">—</div></div>
+        <div id="procSteps"></div>
+      </div>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="g4" id="kpiRow"></div>
+
+    <!-- Charts -->
+    <div class="g2">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Vibração RMS</div>
+          <div class="mono" style="font-size:10px;color:var(--text3)" id="vibNow">— g</div>
+        </div>
+        <div class="chart-wrap" style="height:130px"><canvas id="vibChart" role="img" aria-label="Gráfico de vibração"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Temperatura Rolamento</div>
+          <div class="mono" style="font-size:10px;color:var(--text3)" id="tempNow">— °C</div>
+        </div>
+        <div class="chart-wrap" style="height:130px"><canvas id="tempChart" role="img" aria-label="Gráfico de temperatura"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: FFT -->
+  <div class="tab-content" id="content-fft">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Análise Espectral FFT — Alta Frequência</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="font-size:10px;color:var(--text3)">Canal:</span>
+          <select id="fftChannel" style="background:var(--bg4);border:1px solid var(--border2);border-radius:4px;color:var(--text2);font-size:10px;padding:3px 6px;outline:none;font-family:'DM Sans',sans-serif" onchange="updateFFT()">
+            <option>Alta Frequência (PdM)</option><option>Baixa Frequência (Processo)</option>
+          </select>
+          <button class="card-action" onclick="triggerHighFreq()">▶ Adquirir</button>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height:200px"><canvas id="fftChart" role="img" aria-label="Espectro FFT"></canvas></div>
+      <div class="g4" style="margin-top:12px" id="fftKPIs"></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Detecção de Harmônicos</div></div>
+        <div id="harmonics"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Diagnóstico Espectral</div></div>
+        <div id="spectralDiag"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: HISTORY -->
+  <div class="tab-content" id="content-history">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">OEE por Turno — Últimos 7 Dias</div>
+        <select style="background:var(--bg4);border:1px solid var(--border2);border-radius:4px;color:var(--text2);font-size:10px;padding:3px 6px;outline:none;font-family:'DM Sans',sans-serif" onchange="renderHistoryChart(this.value)">
+          <option>Todos os ativos</option><option>Compressor A</option><option>Motor B</option><option>Bomba C</option><option>Esteira D</option>
+        </select>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="histChart" role="img" aria-label="Histórico de OEE"></canvas></div>
+    </div>
+    <div class="g3">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Disponibilidade Acum.</div></div>
+        <div class="chart-wrap" style="height:120px"><canvas id="availChart" role="img" aria-label="Histórico disponibilidade"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Paradas por Categoria</div></div>
+        <div class="chart-wrap" style="height:120px"><canvas id="stopChart" role="img" aria-label="Paradas"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Ciclos por Turno</div></div>
+        <div class="chart-wrap" style="height:120px"><canvas id="cycleChart" role="img" aria-label="Ciclos por turno"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: HEALTH MAP -->
+  <div class="tab-content" id="content-map">
+    <div class="g2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Mapa de Saúde dos Ativos</div><div style="font-size:9px;color:var(--text3)">Componente × Severidade</div></div>
+        <div id="healthMap"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Detalhamento — <span id="mapAssetSel" style="color:var(--pu2)">Selecione um ativo</span></div></div>
+        <div id="mapDetail"><div style="color:var(--text3);font-size:11px;padding:20px 0">Clique em uma célula do mapa para ver detalhes</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Timeline de Eventos — 24h</div></div>
+      <div id="timeline"></div>
+    </div>
+  </div>
+
+  <!-- TAB: CONFIG -->
+  <div class="tab-content" id="content-config">
+    <div class="g2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Limiares de Vibração</div></div>
+        <div id="vibThresh"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Limiares de Temperatura</div></div>
+        <div id="tempThresh"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Parâmetros de Aquisição</div></div>
+      <div class="g3" id="acqParams"></div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="fault-btn" onclick="openFaultModal()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+        Injetar Falha para Teste
+      </button>
+      <button class="export-btn" onclick="exportReport()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Exportar Relatório de Configuração
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB: ALERTS -->
+  <div class="tab-content" id="content-alerts">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;gap:8px">
+        <button class="tb-btn" onclick="filterAlerts('all')" id="af-all" style="border-color:var(--pu3);color:var(--pu2)">Todos</button>
+        <button class="tb-btn" onclick="filterAlerts('crit')" id="af-crit">Críticos</button>
+        <button class="tb-btn" onclick="filterAlerts('warn')" id="af-warn">Avisos</button>
+        <button class="tb-btn" onclick="filterAlerts('info')" id="af-info">Info</button>
+      </div>
+      <button class="tb-btn" onclick="clearAlerts()">Limpar todos</button>
+    </div>
+    <div id="allAlerts"></div>
+  </div>
+
+  <!-- TAB: ENERGY -->
+  <div class="tab-content" id="content-energy">
+    <div class="card">
+      <div class="card-head"><div class="card-title" data-i18n="energy.consumption">Consumo de Energia por Ativo</div></div>
+      <div class="chart-wrap" style="height:200px"><canvas id="energyChart" role="img" aria-label="Consumo de energia"></canvas></div>
+    </div>
+    <div class="g3" id="energyKPIs"></div>
+    <div class="card">
+      <div class="card-head"><div class="card-title" data-i18n="energy.trend">Tendência de Consumo — 24h</div></div>
+      <div class="chart-wrap" style="height:160px"><canvas id="energyTrendChart" role="img" aria-label="Tendência energética"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TAB: MAINTENANCE -->
+  <div class="tab-content" id="content-maint">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div style="display:flex;gap:8px">
+        <button class="tb-btn" onclick="filterMaint('all')" id="mf-all" style="border-color:var(--pu3);color:var(--pu2)" data-i18n="filter.all">Todos</button>
+        <button class="tb-btn" onclick="filterMaint('preventive')" id="mf-preventive" data-i18n="maint.preventive">Preventiva</button>
+        <button class="tb-btn" onclick="filterMaint('corrective')" id="mf-corrective" data-i18n="maint.corrective">Corretiva</button>
+        <button class="tb-btn" onclick="filterMaint('predictive')" id="mf-predictive" data-i18n="maint.predictive">Preditiva</button>
+      </div>
+    </div>
+    <div id="maintList"></div>
+  </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<div class="rightpanel">
+  <div class="rp-tabs">
+    <div class="rp-tab active" onclick="showRP('chat')" id="rpt-chat">Agente IA</div>
+    <div class="rp-tab" onclick="showRP('presc')" id="rpt-presc">Prescrições</div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="rp-content active" id="rpc-chat" style="padding:12px;flex:1">
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--pu2)"></div>
+      <span style="font-size:10px;color:var(--pu2);font-weight:600">AGENTE OMEGA</span>
+      <span style="font-size:9px;color:var(--text3);margin-left:auto">Edge AI + RAG</span>
+    </div>
+    <div class="chat-body" style="height:calc(100vh - 160px)">
+      <div class="chat-msgs" id="chatMsgs"></div>
+      <div class="chat-input-area">
+        <div class="chat-presets" id="chatPresets"></div>
+        <div class="chat-row">
+          <textarea class="chat-in" id="chatIn" rows="2" placeholder="Descreva sintoma ou pergunta técnica..."></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendChat()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRESCRIPTIONS -->
+  <div class="rp-content" id="rpc-presc" style="padding:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div style="font-size:10px;font-weight:600;letter-spacing:1px;color:var(--text3);text-transform:uppercase">Ações Pendentes</div>
+      <div style="font-size:10px;color:var(--pu2)" id="prescCount">0 pendentes</div>
+    </div>
+    <div id="prescList"></div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:1px;color:var(--text3);text-transform:uppercase;margin:14px 0 10px">Concluídas</div>
+    <div id="prescDone"></div>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<!-- FAULT MODAL -->
+<div class="modal-overlay" id="faultModal">
+  <div class="modal">
+    <div class="modal-title">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--red2)" stroke-width="2"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+      Injeção de Falha — Ambiente de Teste
+      <button class="modal-close" onclick="closeFaultModal()">×</button>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:14px">Simule falhas para validar o comportamento do sistema de detecção e prescrição.</div>
+    <div id="faultOptions"></div>
+    <div style="margin-top:14px;display:flex;gap:8px">
+      <button class="fault-btn" onclick="injectFault()" style="flex:1">Injetar Falha Selecionada</button>
+      <button class="tb-btn" onclick="closeFaultModal()" style="flex:1;justify-content:center">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ASSET DETAIL MODAL -->
+<div class="modal-overlay" id="assetDetailModal">
+  <div class="modal modal-lg">
+    <div class="modal-title">
+      <span id="adm-title">—</span>
+      <button class="modal-close" onclick="closeAssetDetail()">×</button>
+    </div>
+    <div id="adm-body"></div>
+  </div>
+</div>
+
+<!-- REPORT MODAL -->
+<div class="modal-overlay" id="reportModal">
+  <div class="modal" style="text-align:center;max-width:400px">
+    <div style="font-size:24px;margin-bottom:12px;color:var(--pu2)">📄</div>
+    <div class="modal-title" style="justify-content:center;margin-bottom:8px">Gerando Relatório de Turno</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:20px" id="reportStatus">Compilando dados de OEE e vibração...</div>
+    <div style="height:6px;background:var(--bg4);border-radius:3px;overflow:hidden;margin-bottom:20px">
+      <div id="reportProgress" style="height:100%;width:0%;background:var(--pu);transition:width 0.2s"></div>
+    </div>
+    <div id="reportResult" style="display:none;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:12px;text-align:left">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:6px">✓ Dados de 6 ativos compilados</div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:6px">✓ Histórico de manutenção anexado</div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:14px">✓ Diagnósticos de IA incluídos</div>
+      <button class="tb-btn" style="width:100%;justify-content:center;background:var(--pu);color:#fff;border:none" onclick="closeReportModal()">Concluir e Baixar PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT MODAL -->
+<div class="modal-overlay" id="aboutModal">
+  <div class="modal modal-lg">
+    <div class="modal-title">
+      <img src="png/yuta_logo.png" alt="Yuta" height="18">
+      Sobre — FactoryOps
+      <button class="modal-close" onclick="closeAboutModal()">×</button>
+    </div>
+    <div class="abt-tabs">
+      <div class="abt-tab active" onclick="showAbt('sensor')" data-i18n="about.sensor">Sensor</div>
+      <div class="abt-tab" onclick="showAbt('app')" data-i18n="about.app">Aplicação</div>
+      <div class="abt-tab" onclick="showAbt('factory')" data-i18n="about.factory">Fábrica</div>
+    </div>
+    <div class="abt-content active" id="abt-sensor">
+      <img src="png/omega_sense.png" alt="Omega Sense v2" class="abt-img">
+      <div class="abt-section">Especificações Técnicas</div>
+      <div class="abt-spec"><span>Modelo</span><span>Omega Sense v2</span></div>
+      <div class="abt-spec"><span>Acelerômetro</span><span>Triaxial MEMS ±16g</span></div>
+      <div class="abt-spec"><span>Banda (Alta Freq.)</span><span>0 — 12.800 Hz</span></div>
+      <div class="abt-spec"><span>Banda (Baixa Freq.)</span><span>0 — 200 Hz</span></div>
+      <div class="abt-spec"><span>Resolução ADC</span><span>16 bits</span></div>
+      <div class="abt-spec"><span>Sensor de Temperatura</span><span>-40°C a +125°C (±0.5°C)</span></div>
+      <div class="abt-section">Comunicação</div>
+      <div class="abt-spec"><span>Protocolo</span><span>IEEE 802.15.4g (Sub-GHz)</span></div>
+      <div class="abt-spec"><span>Frequência</span><span>915 MHz ISM</span></div>
+      <div class="abt-spec"><span>Topologia</span><span>Mesh (auto-healing)</span></div>
+      <div class="abt-spec"><span>Alcance</span><span>até 500m (LOS)</span></div>
+      <div class="abt-section">Físico</div>
+      <div class="abt-spec"><span>Alimentação</span><span>Li-SOCl2 3.6V / Energy Harvest</span></div>
+      <div class="abt-spec"><span>Autonomia</span><span>até 5 anos</span></div>
+      <div class="abt-spec"><span>Proteção</span><span>IP67</span></div>
+      <div class="abt-spec"><span>Fixação</span><span>Base magnética / Rosca 1/4"-28</span></div>
+      <div class="abt-spec"><span>Dimensões</span><span>52 × 38 × 35 mm</span></div>
+      <div class="abt-spec"><span>Peso</span><span>68g (com bateria)</span></div>
+    </div>
+    <div class="abt-content" id="abt-app">
+      <div class="abt-section">Aplicação</div>
+      <div class="abt-spec"><span>Nome</span><span>FactoryOps — Omega Sense</span></div>
+      <div class="abt-spec"><span>Versão</span><span>2.4.1 (build 2026.04)</span></div>
+      <div class="abt-spec"><span>Desenvolvedor</span><span>Yuta Prevent</span></div>
+      <div class="abt-section">Módulos</div>
+      <div class="abt-spec"><span>Monitoramento</span><span>Tempo real (RMS, Temp)</span></div>
+      <div class="abt-spec"><span>Análise Espectral</span><span>FFT até 12.8 kHz</span></div>
+      <div class="abt-spec"><span>OEE Analytics</span><span>Disponib. / Desemp. / Qual.</span></div>
+      <div class="abt-spec"><span>Mapa de Saúde</span><span>Score por componente</span></div>
+      <div class="abt-spec"><span>Agente IA</span><span>Diagnóstico + Prescrição</span></div>
+      <div class="abt-spec"><span>Gestão de Energia</span><span>Consumo por ativo</span></div>
+      <div class="abt-spec"><span>Manutenção</span><span>Log preventiva/corretiva/preditiva</span></div>
+      <div class="abt-section">Tecnologia</div>
+      <div class="abt-spec"><span>Edge Computing</span><span>Processamento local no GW</span></div>
+      <div class="abt-spec"><span>Protocolos</span><span>MQTT / OPC-UA / REST</span></div>
+      <div class="abt-spec"><span>Normas</span><span>ISO 10816 / ISO 20816</span></div>
+    </div>
+    <div class="abt-content" id="abt-factory">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <img src="png/yuta_logo.png" alt="Yuta" height="28">
+        <div>
+          <div style="font-size:14px;font-weight:600">MetalForm Indústria Ltda.</div>
+          <div style="font-size:10px;color:var(--text3)">Campinas, SP — CNPJ: 12.345.678/0001-90</div>
+        </div>
+      </div>
+      <div class="abt-section">Perfil</div>
+      <div class="abt-spec"><span>Segmento</span><span>Metalurgia / Peças Estampadas</span></div>
+      <div class="abt-spec"><span>Capacidade</span><span>450 ton/mês</span></div>
+      <div class="abt-spec"><span>Turnos</span><span>3 turnos (24h)</span></div>
+      <div class="abt-spec"><span>Colaboradores</span><span>182</span></div>
+      <div class="abt-spec"><span>Certificações</span><span>ISO 9001 / ISO 14001</span></div>
+      <div class="abt-spec"><span>Clientes</span><span>Automotivo / Linha Branca</span></div>
+      <div class="abt-section">Processo de Fabricação</div>
+      <div class="factory-step"><div class="factory-step-num">1</div>Recebimento — Bobinas e barras de aço inspecionadas</div>
+      <div class="factory-step"><div class="factory-step-num">2</div>Corte a Laser — Chapas cortadas em geometria CNC</div>
+      <div class="factory-step"><div class="factory-step-num">3</div>Corte de Perfis — Barras e tubos seccionados por serra CNC</div>
+      <div class="factory-step"><div class="factory-step-num">4</div>Conformação — Laminação e prensagem hidráulica 200t</div>
+      <div class="factory-step"><div class="factory-step-num">5</div>Soldagem — Montagem robotizada MIG/TIG 6 eixos</div>
+      <div class="factory-step"><div class="factory-step-num">6</div>Tratamento Térmico — Vapor 15 t/h para alívio de tensões</div>
+      <div class="factory-step"><div class="factory-step-num">7</div>Acabamento — Pintura eletrostática e revestimento</div>
+      <div class="factory-step"><div class="factory-step-num">8</div>Inspeção — Controle dimensional e ensaios não destrutivos</div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"></div>
+
+<script>
+// ======== DATA MODEL ========
+const ASSETS = [
+  {id:'CL',name:'Corte Laser CL-01',type:'Máquina de Corte a Laser 4kW',img:'ativos/corte_laser.jpg',status:'running',
+   oee:89,avail:94,perf:93,qual:98,health:88,vibBase:0.6,tempBase:38,rms:0.62,bearing:39,power:25,rpm:1750,
+   process:['Carregamento de Chapa','Alinhamento CNC','Corte a Laser','Descarga/Empilhamento'],currentState:2,cycles:3421,
+   components:{fonte_laser:92,mesa_cnc:88,sistema_optico:82,exaustor:90,chiller:85},
+   spec:{modelo:'TruLaser 3030 Fiber',fabricante:'TRUMPF GmbH',serial:'TL3030-BR-2024-0847',aquisicao:'15/03/2024',garantia:'15/03/2027',
+     descricao:'Máquina de corte a laser de fibra óptica para processamento de chapas metálicas de até 20mm de espessura. Utilizada na etapa inicial de corte de geometrias complexas para peças automotivas e linha branca.',
+     atividades:['Corte de chapas de aço carbono (0.5–20mm)','Corte de aço inox (0.5–12mm)','Corte de alumínio (0.5–8mm)','Gravação e marcação a laser'],
+     specs:{'Potência Laser':'4.000 W (fibra)','Área de Trabalho':'3.000 × 1.500 mm','Velocidade Máx.':'40 m/min','Precisão':'± 0.03 mm','Gas Assistente':'N₂ / O₂','Controle':'Siemens SINUMERIK 840D','Alimentação':'400V 3F 50/60Hz','Peso':'12.500 kg'}},
+   alerts:[
+     {id:'cl1',sev:'info',msg:'Ciclo #3.421 concluído — qualidade OK',detail:'Todas peças dentro da tolerância dimensional. OEE do ciclo: 91%.',asset:'Corte Laser CL-01',time:'09:10',ts:Date.now()-300000},
+   ]},
+  {id:'PH',name:'Prensa Hidráulica PH-02',type:'Prensa Hidráulica 200 ton',img:'ativos/compressores_hidraulicos.jpg',status:'warning',
+   oee:72,avail:82,perf:87,qual:96,health:61,vibBase:3.2,tempBase:55,rms:5.1,bearing:68,power:75,rpm:1450,
+   process:['Alimentação de Blank','Prensagem/Estampagem','Retenção','Extração da Peça'],currentState:1,cycles:1892,
+   components:{cilindro_hidraulico:58,vedacoes:52,valvulas_direcionais:70,bomba_oleo:65,matriz:75},
+   spec:{modelo:'HPX-200T Progressive',fabricante:'Schuler AG',serial:'HPX200-BR-2023-1192',aquisicao:'08/11/2023',garantia:'08/11/2026',
+     descricao:'Prensa hidráulica de dupla ação com capacidade de 200 toneladas para operações de estampagem profunda, conformação e repuxo de chapas metálicas. Integrada à linha de conformação de componentes estruturais.',
+     atividades:['Estampagem profunda de componentes','Conformação de peças estruturais','Repuxo de chapas de aço','Calibração de geometrias estampadas'],
+     specs:{'Força Máxima':'200 ton (1.960 kN)','Curso':'350 mm','Abertura Máx.':'600 mm','Área da Mesa':'1.200 × 800 mm','Velocidade Aprox.':'25 mm/s','Pressão Sistema':'280 bar','Óleo Hidráulico':'ISO VG 46 (320L)','Controle':'Siemens S7-1500'}},
+   alerts:[
+     {id:'ph1',sev:'crit',msg:'CRÍTICO: Vibração 5.1g no cilindro — possível vazamento',detail:'RMS 60% acima do baseline. Verificar vedações do cilindro e pressão do sistema. Parada recomendada em 1h.',asset:'Prensa Hidráulica PH-02',time:'08:55',ts:Date.now()-420000},
+     {id:'ph2',sev:'warn',msg:'Temperatura óleo hidráulico: 68°C',detail:'Acima do limiar de 65°C. Verificar trocador de calor e nível do reservatório.',asset:'Prensa Hidráulica PH-02',time:'08:48',ts:Date.now()-720000},
+   ]},
+  {id:'CA',name:'Caldeira Industrial CA-03',type:'Caldeira a Vapor 15 t/h',img:'ativos/caldeira.jpeg',status:'running',
+   oee:92,avail:97,perf:95,qual:99,health:91,vibBase:1.2,tempBase:180,rms:1.25,bearing:182,power:15,rpm:3500,
+   process:['Alimentação de Água','Combustão','Vaporização','Distribuição'],currentState:3,cycles:8744,
+   components:{queimador:93,tubulacao:89,economizador:91,bomba_alimentacao:88,valvulas_seguranca:95},
+   spec:{modelo:'ATA FT-15 Flamotubular',fabricante:'ATA Indústria Mecânica',serial:'FT15-BR-2022-0331',aquisicao:'22/06/2022',garantia:'22/06/2025',
+     descricao:'Caldeira flamotubular de 3 passes para geração de vapor saturado. Fornece vapor para os processos de tratamento térmico (alívio de tensões) e aquecimento de tanques de desengraxe na linha de acabamento.',
+     atividades:['Geração de vapor saturado a 10 kgf/cm²','Alimentação do sistema de tratamento térmico','Aquecimento de tanques de processo','Suporte ao sistema de climatização industrial'],
+     specs:{'Produção de Vapor':'15.000 kg/h','Pressão de Trabalho':'10 kgf/cm² (manométrica)','Temperatura Vapor':'184°C','Combustível':'Gás Natural (GN)','Eficiência Térmica':'94%','Superfície de Aquecimento':'125 m²','NR-13':'Classe A — Cat. V','Alimentação Bomba':'15 kW 440V'}},
+   alerts:[
+     {id:'ca1',sev:'info',msg:'Eficiência térmica estável em 94.2%',detail:'Dentro da faixa nominal. Próxima inspeção NR-13 em 45 dias.',asset:'Caldeira Industrial CA-03',time:'09:05',ts:Date.now()-180000},
+   ]},
+  {id:'RC',name:'Rolo Compressor RC-04',type:'Laminador de Conformação',img:'ativos/rolo_compressor.png',status:'running',
+   oee:85,avail:91,perf:92,qual:98,health:80,vibBase:2.4,tempBase:48,rms:2.55,bearing:50,power:45,rpm:1200,
+   process:['Desbobinamento','Conformação por Rolos','Calibração','Corte Final'],currentState:1,cycles:2156,
+   components:{rolos_conformacao:78,mancais:76,motor_principal:85,sistema_guia:82,lubrificacao:80},
+   spec:{modelo:'RF-800 Multi-Stage',fabricante:'Gasparini S.p.A.',serial:'RF800-BR-2023-0564',aquisicao:'14/05/2023',garantia:'14/05/2026',
+     descricao:'Perfiladeira de rolos multi-estágio para conformação contínua de perfis metálicos a partir de bobinas de aço. Produz perfis U, C, Z e especiais para estruturas metálicas e componentes automotivos.',
+     atividades:['Conformação contínua de perfis de aço','Perfilagem de chapas a partir de bobinas','Produção de perfis U, C e Z','Corte por cisalhamento no comprimento final'],
+     specs:{'Largura Máx. Bobina':'800 mm','Espessura':'0.5 – 4.0 mm','Nº de Estágios':'16 estações','Velocidade Linha':'30 m/min','Motor Principal':'45 kW','Desbobinador':'Cap. 10 ton','Corte':'Cisalhamento volante','Controle':'Allen-Bradley CompactLogix'}},
+   alerts:[
+     {id:'rc1',sev:'warn',msg:'Vibração nos mancais 6% acima do baseline',detail:'RMS: 2.55g / Baseline: 2.4g. Monitorar tendência nas próximas 4h.',asset:'Rolo Compressor RC-04',time:'08:30',ts:Date.now()-2400000},
+   ]},
+  {id:'MC',name:'Máquina de Corte MC-05',type:'Serra Automática CNC',img:'ativos/maquina_de_corte.jpg',status:'running',
+   oee:87,avail:93,perf:92,qual:99,health:84,vibBase:1.8,tempBase:42,rms:1.85,bearing:43,power:18,rpm:2200,
+   process:['Fixação do Material','Avanço da Serra','Corte','Retorno/Descarga'],currentState:2,cycles:4567,
+   components:{disco_serra:80,mandril:88,motor:90,guias_lineares:85,refrigeracao:82},
+   spec:{modelo:'KASTOmicut E 4.6',fabricante:'KASTO Maschinenbau',serial:'KME46-BR-2024-0218',aquisicao:'02/01/2024',garantia:'02/01/2027',
+     descricao:'Serra circular automática CNC para corte de barras, tubos e perfis metálicos. Opera com avanço automático e sistema de medição integrado para cortes em série com alta precisão.',
+     atividades:['Corte de barras redondas e quadradas','Corte de tubos de aço','Corte de perfis estruturais','Produção de blanks para estampagem'],
+     specs:{'Capacidade Redondo':'Ø 460 mm','Capacidade Quadrado':'400 × 400 mm','Disco Serra':'Ø 520 mm (HSS-DMo5)','Rotação':'20 – 120 RPM (variável)','Avanço':'Hidráulico CNC','Alimentador':'Rolo motorizado 6m','Refrigeração':'Emulsão semi-sintética','Controle':'KASTO EasyControl'}},
+   alerts:[
+     {id:'mc1',sev:'info',msg:'Desgaste do disco de serra: 62% vida útil restante',detail:'Próxima troca estimada em ~1.200 ciclos.',asset:'Máquina de Corte MC-05',time:'07:45',ts:Date.now()-5400000},
+   ]},
+  {id:'MR',name:'Manipulador Robótico MR-06',type:'Robô Articulado 6 Eixos',img:'ativos/manipulador_robotico.jpg',status:'running',
+   oee:94,avail:98,perf:96,qual:99,health:93,vibBase:0.4,tempBase:35,rms:0.42,bearing:36,power:12,rpm:3000,
+   process:['Posicionamento','Soldagem MIG/TIG','Verificação de Junta','Reset/Próxima Peça'],currentState:1,cycles:12340,
+   components:{servomotores:95,redutores:91,tocha_solda:88,sensor_forca:94,controlador:97},
+   spec:{modelo:'IRB 6700-200/2.60',fabricante:'ABB Robotics',serial:'IRB6700-BR-2024-1105',aquisicao:'18/07/2024',garantia:'18/07/2027',
+     descricao:'Robô industrial articulado de 6 eixos para soldagem MIG/TIG automatizada. Equipado com tocha de soldagem e sistema de visão para verificação de juntas em tempo real. Atua na célula de montagem de subconjuntos metálicos.',
+     atividades:['Soldagem MIG de componentes estruturais','Soldagem TIG de peças críticas','Montagem automatizada de subconjuntos','Inspeção de juntas por visão computacional'],
+     specs:{'Carga Máxima':'200 kg','Alcance':'2.600 mm','Eixos':'6 (articulado)','Repetibilidade':'± 0.05 mm','Tocha':'Fronius TPS 500i','Sensor Visão':'Cognex IS7802','Controlador':'ABB OmniCore C90XT','IP':'IP67 (punho)'}},
+   alerts:[
+     {id:'mr1',sev:'info',msg:'Calibração periódica OK — desvio < 0.02mm',detail:'Precisão dentro da tolerância. Próxima calibração em 30 dias.',asset:'Manipulador Robótico MR-06',time:'06:30',ts:Date.now()-9000000},
+   ]},
+];
+
+const PRESCRIPTIONS = [
+  {id:'p1',title:'Verificar vedações cilindro — Prensa PH-02',asset:'Prensa Hidráulica PH-02',priority:'crit',status:'pending',body:'Inspecionar vedações do cilindro hidráulico. Verificar pressão do sistema e nível de óleo. Testar trocador de calor. Prazo: 1 hora.',created:'09:05'},
+  {id:'p2',title:'Monitorar mancais — Rolo Compressor RC-04',asset:'Rolo Compressor RC-04',priority:'warn',status:'pending',body:'Acompanhar tendência de vibração nos mancais. Se RMS ultrapassar 2.8g, programar relubrificação. Prazo: 4 horas.',created:'08:35'},
+  {id:'p3',title:'Troca de disco — Máquina de Corte MC-05',asset:'Máquina de Corte MC-05',priority:'info',status:'pending',body:'Programar troca do disco de serra quando atingir 40% de vida útil restante (~1.200 ciclos). Estoque de discos: 3 unidades.',created:'07:50'},
+  {id:'p4',title:'Calibração robô — Manipulador MR-06',asset:'Manipulador Robótico MR-06',priority:'info',status:'done',body:'Calibração realizada. Desvio < 0.02mm. Precisão nominal confirmada.',created:'06:30'},
+  {id:'p5',title:'Inspeção NR-13 — Caldeira CA-03',asset:'Caldeira Industrial CA-03',priority:'info',status:'done',body:'Inspeção periódica concluída. Todos os itens aprovados. Próxima em 12 meses.',created:'05:00'},
+  {id:'p6',title:'Limpeza óptica — Corte Laser CL-01',asset:'Corte Laser CL-01',priority:'warn',status:'done',body:'Limpeza das lentes e espelhos do sistema óptico realizada. Potência de saída normalizada.',created:'04:30'},
+];
+
+const THRESHOLDS = {vib:{warn:2.5,crit:4.0},temp:{warn:65,crit:75}};
+const ACQ_MODES = [{label:'Contínuo — Baixa Freq.',sub:'Processo / OEE',active:true},{label:'Pontual — Alta Freq.',sub:'PdM / Espectral',active:false}];
+
+const MAINT_LOG = [
+  {id:'m1',date:'09/04',time:'06:00',asset:'Prensa Hidráulica PH-02',type:'preventive',desc:'Troca de óleo hidráulico ISO VG 46 e filtros',status:'done',tech:'Carlos M.'},
+  {id:'m2',date:'08/04',time:'14:30',asset:'Corte Laser CL-01',type:'predictive',desc:'Substituição de lente focalizadora — degradação detectada via FFT',status:'done',tech:'Ana R.'},
+  {id:'m3',date:'08/04',time:'08:00',asset:'Caldeira Industrial CA-03',type:'preventive',desc:'Inspeção de tubulações e válvulas de segurança (NR-13)',status:'done',tech:'João P.'},
+  {id:'m4',date:'07/04',time:'22:15',asset:'Manipulador Robótico MR-06',type:'corrective',desc:'Recalibração de encoder do eixo 3 — deriva detectada',status:'done',tech:'Pedro S.'},
+  {id:'m5',date:'07/04',time:'10:00',asset:'Rolo Compressor RC-04',type:'predictive',desc:'Relubrificação de mancais — vibração acima do baseline',status:'done',tech:'Carlos M.'},
+  {id:'m6',date:'09/04',time:'14:00',asset:'Máquina de Corte MC-05',type:'preventive',desc:'Troca de disco de serra e alinhamento de guias lineares',status:'pending',tech:'Ana R.'},
+  {id:'m7',date:'10/04',time:'06:00',asset:'Prensa Hidráulica PH-02',type:'predictive',desc:'Inspeção de vedações do cilindro — temperatura de óleo elevada',status:'scheduled',tech:'João P.'},
+];
+
+let selectedId = 'PH';
+let vibData=[], tempData=[], labels=[];
+const MAX_PTS = 50;
+let vibChartInst, tempChartInst, fftChartInst, histChartInst, energyChartInst, energyTrendInst;
+let chatHistory = [];
+let allAlertsData = [];
+let alertFilter = 'all';
+let maintFilter = 'all';
+let faultType = null;
+let injectedFault = false;
+let currentLang = localStorage.getItem('fops-lang') || 'pt-BR';
+
+// ======== I18N ========
+const I18N = {
+  'pt-BR':{'nav.line':'Linha 1','nav.plant':'Planta Campinas','nav.injectFault':'Injetar Falha','nav.report':'Relatório','nav.theme':'Tema','nav.lang':'Idioma','nav.about':'Sobre','theme.dark':'Escuro','theme.light':'Claro','tab.thresholds':'Limiares','tab.energy':'Energia','tab.maint':'Manutenção','tab.alerts':'Alertas','about.sensor':'Sensor','about.app':'Aplicação','about.factory':'Fábrica','energy.consumption':'Consumo de Energia por Ativo','energy.trend':'Tendência de Consumo — 24h','filter.all':'Todos','maint.preventive':'Preventiva','maint.corrective':'Corretiva','maint.predictive':'Preditiva'},
+  'en':{'nav.line':'Line 1','nav.plant':'Campinas Plant','nav.injectFault':'Inject Fault','nav.report':'Report','nav.theme':'Theme','nav.lang':'Language','nav.about':'About','theme.dark':'Dark','theme.light':'Light','tab.thresholds':'Thresholds','tab.energy':'Energy','tab.maint':'Maintenance','tab.alerts':'Alerts','about.sensor':'Sensor','about.app':'Application','about.factory':'Factory','energy.consumption':'Energy Consumption per Asset','energy.trend':'Consumption Trend — 24h','filter.all':'All','maint.preventive':'Preventive','maint.corrective':'Corrective','maint.predictive':'Predictive'}
+};
+function t(k){return I18N[currentLang]?.[k]||I18N['pt-BR']?.[k]||k;}
+function applyLang(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n);});
+}
+function setLang(l){currentLang=l;localStorage.setItem('fops-lang',l);applyLang();closeAllDD();notify(l==='en'?'Language changed to English':'Idioma alterado para Português');}
+
+// ======== THEME ========
+function setTheme(th){
+  document.documentElement.setAttribute('data-theme',th);
+  localStorage.setItem('fops-theme',th);
+  closeAllDD();
+  notify(th==='light'?'Tema claro ativado':'Tema escuro ativado');
+}
+(function initTheme(){const s=localStorage.getItem('fops-theme');if(s)document.documentElement.setAttribute('data-theme',s);})();
+
+// ======== DROPDOWN ========
+function toggleDD(id){
+  document.querySelectorAll('.dropdown-menu.open').forEach(m=>{if(m.id!==id)m.classList.remove('open');});
+  document.getElementById(id).classList.toggle('open');
+}
+function closeAllDD(){document.querySelectorAll('.dropdown-menu.open').forEach(m=>m.classList.remove('open'));}
+document.addEventListener('click',e=>{if(!e.target.closest('.dropdown'))closeAllDD();});
+
+// ======== ABOUT MODAL ========
+function openAboutModal(){document.getElementById('aboutModal').classList.add('open');}
+function closeAboutModal(){document.getElementById('aboutModal').classList.remove('open');}
+function showAbt(t){
+  document.querySelectorAll('.abt-tab').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.abt-content').forEach(el=>el.classList.remove('active'));
+  document.querySelector(`.abt-tab[onclick*="'${t}'"]`).classList.add('active');
+  document.getElementById('abt-'+t).classList.add('active');
+}
+
+// ======== ASSET DETAIL MODAL ========
+function openAssetDetail(id){
+  const a=ASSETS.find(x=>x.id===id);if(!a||!a.spec)return;
+  const s=a.spec;
+  const hc=a.health>=80?'var(--green2)':a.health>=55?'var(--gold2)':'var(--red2)';
+  const oeeC=a.oee>=80?'var(--green2)':a.oee>=65?'var(--gold2)':'var(--red2)';
+  const statusLabel={'running':'Operando','warning':'Atenção','fault':'Falha'};
+  const statusStyle={'running':'background:rgba(26,140,78,.12);border-color:rgba(26,140,78,.3);color:var(--green2)','warning':'background:rgba(200,148,26,.12);border-color:rgba(200,148,26,.3);color:var(--gold2)','fault':'background:rgba(192,57,43,.12);border-color:rgba(192,57,43,.3);color:var(--red2)'};
+  const warrantyDate=new Date(s.garantia.split('/').reverse().join('-'));
+  const today=new Date();
+  const inWarranty=warrantyDate>today;
+  const typeLabel={preventive:'Preventiva',corrective:'Corretiva',predictive:'Preditiva'};
+  const typeBadge={preventive:'mb-prev',corrective:'mb-corr',predictive:'mb-pred'};
+  const statusIcon={done:'✓',pending:'◷',scheduled:'📅'};
+  const statusCls={done:'mb-done',pending:'mb-pending',scheduled:'mb-sched'};
+  const assetMaint=MAINT_LOG.filter(m=>m.asset===a.name);
+
+  const compIcons={
+    fonte_laser:'⚡',mesa_cnc:'📐',sistema_optico:'🔭',exaustor:'💨',chiller:'❄️',
+    cilindro_hidraulico:'🔧',vedacoes:'🔩',valvulas_direcionais:'🔀',bomba_oleo:'⛽',matriz:'🗜️',
+    queimador:'🔥',tubulacao:'🚰',economizador:'♻️',bomba_alimentacao:'💧',valvulas_seguranca:'🛡️',
+    rolos_conformacao:'🔄',mancais:'⚙️',motor_principal:'⚡',sistema_guia:'📏',lubrificacao:'💧',
+    disco_serra:'🪚',mandril:'🔩',motor:'⚡',guias_lineares:'📐',refrigeracao:'❄️',
+    servomotores:'⚡',redutores:'⚙️',tocha_solda:'🔥',sensor_forca:'📡',controlador:'💻'
+  };
+
+  document.getElementById('adm-title').innerHTML=`
+    <img src="${a.img}" alt="" style="width:24px;height:24px;border-radius:5px;object-fit:cover;border:1px solid var(--border2)">
+    <span>${a.name}</span>
+    <span class="adm-status-chip" style="${statusStyle[a.status]||statusStyle.running}">
+      <span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block"></span>
+      ${statusLabel[a.status]||'—'}
+    </span>`;
+
+  document.getElementById('adm-body').innerHTML=`
+    <!-- HERO -->
+    <div class="adm-hero">
+      <img src="${a.img}" alt="${a.name}" style="width:160px;height:108px;object-fit:cover;border-radius:7px;border:1px solid var(--border2);flex-shrink:0">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:11px;color:var(--text2);line-height:1.65;margin-bottom:12px">${s.descricao}</div>
+        <div style="display:flex;gap:8px">
+          <div class="adm-kpi" style="border-color:${hc}33">
+            <div class="adm-kpi-val" style="color:${hc}">${a.health}%</div>
+            <div class="adm-kpi-lbl">Saúde</div>
+          </div>
+          <div class="adm-kpi" style="border-color:${oeeC}33">
+            <div class="adm-kpi-val" style="color:${oeeC}">${a.oee}%</div>
+            <div class="adm-kpi-lbl">OEE</div>
+          </div>
+          <div class="adm-kpi">
+            <div class="adm-kpi-val">${a.cycles.toLocaleString('pt-BR')}</div>
+            <div class="adm-kpi-lbl">Ciclos</div>
+          </div>
+          <div class="adm-kpi">
+            <div class="adm-kpi-val" style="font-size:14px">${a.power} kW</div>
+            <div class="adm-kpi-lbl">Potência</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INNER TABS -->
+    <div class="adm-tabs" id="admTabs">
+      <div class="adm-tab active" onclick="switchAdmTab('ident')">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
+        Identificação
+      </div>
+      <div class="adm-tab" onclick="switchAdmTab('ativ')">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Atividades
+      </div>
+      <div class="adm-tab" onclick="switchAdmTab('specs')">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        Especificações
+      </div>
+      <div class="adm-tab" onclick="switchAdmTab('comp')">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+        Componentes
+      </div>
+      <div class="adm-tab" onclick="switchAdmTab('maint')">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+        Histórico
+      </div>
+    </div>
+
+    <!-- TAB: IDENTIFICAÇÃO -->
+    <div class="adm-panel active" id="admpanel-ident">
+      <div class="adm-section">Plaqueta do Equipamento</div>
+      <div class="adm-row"><span class="adm-row-key">📋 Modelo</span><span class="adm-row-val">${s.modelo}</span></div>
+      <div class="adm-row"><span class="adm-row-key">🏭 Fabricante</span><span class="adm-row-val">${s.fabricante}</span></div>
+      <div class="adm-row"><span class="adm-row-key">🔢 Nº de Série</span><span class="adm-row-val">${s.serial}</span></div>
+      <div class="adm-section">Datas</div>
+      <div class="adm-row"><span class="adm-row-key">📅 Aquisição</span><span class="adm-row-val">${s.aquisicao}</span></div>
+      <div class="adm-row">
+        <span class="adm-row-key">🛡️ Garantia até</span>
+        <span class="adm-row-val" style="color:${inWarranty?'var(--green2)':'var(--red2)'}">${s.garantia} ${inWarranty?'✓ Vigente':'✗ Expirada'}</span>
+      </div>
+      <div class="adm-section">Sensor Instalado</div>
+      <div style="margin-bottom:8px"><span class="adm-sensor-badge">📡 Omega Sense v2 — YUT-${a.id}01</span></div>
+      <div class="adm-row"><span class="adm-row-key">〰️ Vibração Baseline</span><span class="adm-row-val">${a.vibBase} g</span></div>
+      <div class="adm-row"><span class="adm-row-key">🌡️ Temp. Baseline</span><span class="adm-row-val">${a.tempBase}°C</span></div>
+      <div class="adm-row"><span class="adm-row-key">⚡ Potência Nominal</span><span class="adm-row-val">${a.power} kW</span></div>
+      <div class="adm-row"><span class="adm-row-key">🔄 RPM Referência</span><span class="adm-row-val">${a.rpm} RPM</span></div>
+    </div>
+
+    <!-- TAB: ATIVIDADES -->
+    <div class="adm-panel" id="admpanel-ativ">
+      <div class="adm-section">Atividades Principais do Ativo</div>
+      ${s.atividades.map((at,i)=>`
+        <div class="adm-activity">
+          <span class="adm-activity-icon" style="font-size:14px">${['⚙️','🔩','🏗️','🎯'][i]||'›'}</span>
+          <span>${at}</span>
+        </div>`).join('')}
+      <div class="adm-section">Estado do Processo Atual</div>
+      ${a.process.map((step,i)=>{
+        const state=i<a.currentState?'done':i===a.currentState?'active':'pending';
+        const colors={done:'var(--text3)',active:'var(--pu2)',pending:'var(--text3)'};
+        const bg={done:'var(--bg5)',active:'rgba(123,47,190,.15)',pending:'var(--bg4)'};
+        const border={done:'transparent',active:'rgba(123,47,190,.35)',pending:'transparent'};
+        return`<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:5px;border:1px solid ${border[state]};background:${bg[state]};margin-bottom:4px;font-size:11px;color:${colors[state]}">
+          <div style="width:16px;height:16px;border-radius:50%;background:${state==='active'?'var(--pu)':'var(--bg5)'};display:flex;align-items:center;justify-content:center;font-size:8px;color:${state==='active'?'#fff':'var(--text3)'}">
+            ${state==='done'?'✓':i+1}
+          </div>
+          ${step}
+          ${state==='active'?'<span style="margin-left:auto;font-size:9px;font-family:Space Mono,monospace;color:var(--pu2)">● ATIVO</span>':''}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <!-- TAB: ESPECIFICAÇÕES -->
+    <div class="adm-panel" id="admpanel-specs">
+      <div class="adm-section">Especificações Técnicas</div>
+      ${Object.entries(s.specs).map(([k,v])=>`<div class="adm-row"><span class="adm-row-key">${k}</span><span class="adm-row-val">${v}</span></div>`).join('')}
+    </div>
+
+    <!-- TAB: COMPONENTES -->
+    <div class="adm-panel" id="admpanel-comp">
+      <div class="adm-section">Saúde por Componente</div>
+      ${Object.entries(a.components).map(([comp,score])=>{
+        const label=comp.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+        const color=score>=80?'var(--green2)':score>=60?'var(--gold2)':'var(--red2)';
+        const icon=compIcons[comp]||'⚙️';
+        return`<div style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+            <span style="color:var(--text2)">${icon} ${label}</span>
+            <span style="font-family:'Space Mono',monospace;font-size:10px;color:${color};font-weight:700">${score}%</span>
+          </div>
+          <div class="adm-comp-bar">
+            <div class="adm-comp-fill" style="width:${score}%;background:${color}"></div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <!-- TAB: HISTÓRICO MANUTENÇÃO -->
+    <div class="adm-panel" id="admpanel-maint">
+      <div class="adm-section">Histórico de Manutenção</div>
+      ${assetMaint.length?assetMaint.map(m=>`
+        <div class="adm-maint-item">
+          <div style="flex-shrink:0;text-align:center">
+            <div class="mono" style="font-size:10px;color:var(--text3)">${m.date}</div>
+            <div class="mono" style="font-size:9px;color:var(--text3)">${m.time}</div>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+              <span class="maint-badge ${typeBadge[m.type]}">${typeLabel[m.type]}</span>
+              <span class="${statusCls[m.status]}" style="font-size:11px">${statusIcon[m.status]}</span>
+            </div>
+            <div style="font-size:11px;color:var(--text)">${m.desc}</div>
+            <div style="font-size:9px;color:var(--text3);margin-top:2px">Técnico: ${m.tech}</div>
+          </div>
+        </div>`).join(''):`<div style="color:var(--text3);font-size:11px;padding:20px 0;text-align:center">Nenhum registro de manutenção</div>`}
+    </div>
+  `;
+
+  document.getElementById('assetDetailModal').classList.add('open');
+}
+
+function switchAdmTab(tab){
+  document.querySelectorAll('#admTabs .adm-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.adm-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelector(`#admTabs .adm-tab[onclick*="'${tab}'"]`).classList.add('active');
+  document.getElementById('admpanel-'+tab).classList.add('active');
+}
+
+function closeAssetDetail(){document.getElementById('assetDetailModal').classList.remove('open');}
+
+// ======== REPORT ========
+function exportReport(){
+  const m=document.getElementById('reportModal');
+  const p=document.getElementById('reportProgress');
+  const s=document.getElementById('reportStatus');
+  const r=document.getElementById('reportResult');
+  m.classList.add('open');
+  p.style.width='0%';
+  r.style.display='none';
+  s.style.display='block';
+  s.textContent='Compilando dados de OEE e vibração...';
+  
+  setTimeout(()=>{p.style.width='30%';s.textContent='Analisando espectros FFT...';},800);
+  setTimeout(()=>{p.style.width='60%';s.textContent='Processando histórico de manutenção...';},1600);
+  setTimeout(()=>{p.style.width='90%';s.textContent='Gerando diagnósticos do Agente IA...';},2400);
+  setTimeout(()=>{
+    p.style.width='100%';
+    s.style.display='none';
+    r.style.display='block';
+  },3200);
+}
+function closeReportModal(){
+  document.getElementById('reportModal').classList.remove('open');
+  notify('Relatório "FactoryOps_Linha1_TurnoA.pdf" transferido.');
+}
+
+// ======== CLOCK ========
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('cdate').textContent=n.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+}
+setInterval(updateClock,1000);updateClock();
+
+// ======== NOTIFY ========
+function notify(msg,color='var(--pu)'){
+  const el=document.getElementById('notif');
+  el.textContent=msg;el.style.borderLeftColor=color;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3500);
+}
+
+// ======== TABS ========
+function showTab(t){
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('content-'+t).classList.add('active');
+  if(t==='fft')renderFFT();
+  if(t==='history')renderHistory();
+  if(t==='map')renderMap();
+  if(t==='config')renderConfig();
+  if(t==='alerts')renderAllAlerts();
+  if(t==='energy')renderEnergy();
+  if(t==='maint')renderMaintenance();
+}
+
+function showRP(t){
+  document.querySelectorAll('.rp-tab').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.rp-content').forEach(el=>el.classList.remove('active'));
+  document.getElementById('rpt-'+t).classList.add('active');
+  document.getElementById('rpc-'+t).classList.add('active');
+}
+
+// ======== SIDEBAR ========
+function renderSidebar(){
+  const list=document.getElementById('assetList');
+  list.innerHTML='';
+  ASSETS.forEach(a=>{
+    const dotClass=a.status==='running'?'dot-g':a.status==='warning'?'dot-y':'dot-r';
+    const oeeColor=a.oee>=80?'var(--green2)':a.oee>=65?'var(--gold2)':'var(--red2)';
+    const el=document.createElement('div');
+    el.className='asset-item'+(a.id===selectedId?' active':'');
+    el.innerHTML=`<div style="display:flex;align-items:center;gap:8px">
+        <img src="${a.img}" alt="${a.name}" class="ai-thumb" style="cursor:pointer" onclick="event.stopPropagation();openAssetDetail('${a.id}')" title="Ver detalhes do ativo">
+        <div style="flex:1;min-width:0">
+          <div class="ai-meta"><span class="ai-name" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a.name}</span>
+            <div style="display:flex;align-items:center;gap:4px">
+              <div class="ai-dot ${dotClass}"></div>
+              <div onclick="event.stopPropagation();openAssetDetail('${a.id}')" style="width:14px;height:14px;border-radius:50%;background:var(--pu-dim);border:1px solid var(--pu3);display:flex;align-items:center;justify-content:center;font-size:8px;color:var(--pu2);cursor:pointer;font-weight:700;flex-shrink:0" title="Informações do ativo">i</div>
+            </div>
+          </div>
+          <div class="ai-type">${a.type}</div>
+        </div>
+      </div>
+      <div class="ai-meta" style="margin-top:4px">
+        <div class="spark" style="height:16px;flex:1;margin-right:8px" id="sbspark-${a.id}"></div>
+        <span class="mono ai-oee" style="color:${oeeColor};font-size:10px">${a.oee}%</span>
+      </div>`;
+    el.onclick=()=>selectAsset(a.id);
+    list.appendChild(el);
+    setTimeout(()=>renderSbSpark(a),50);
+  });
+  const avg=Math.round(ASSETS.reduce((s,a)=>s+a.oee,0)/ASSETS.length);
+  document.getElementById('lineOEE').textContent=avg+'%';
+  document.getElementById('lineOEEBar').style.width=avg+'%';
+  document.getElementById('shiftOEE').textContent=(avg-3)+'%';
+  const delta=avg-79;
+  const del=document.getElementById('deltaOEE');
+  del.textContent=(delta>0?'+':'')+delta+'%';
+  del.style.color=delta>=0?'var(--green2)':'var(--red2)';
+  renderMesh();
+  renderAcqToggle();
+  updateAlertBadge();
+}
+
+function renderSbSpark(a){
+  const el=document.getElementById('sbspark-'+a.id);
+  if(!el)return;
+  const vals=Array.from({length:10},()=>a.oee*(0.92+Math.random()*.16));
+  const mx=Math.max(...vals),mn=Math.min(...vals);
+  el.innerHTML=vals.map(v=>{
+    const h=Math.round(((v-mn)/(mx-mn+.01))*12+3);
+    const c=a.oee>=80?'#1a8c4e':a.oee>=65?'#c8941a':'#8b1515';
+    return`<div class="spk-b" style="height:${h}px;background:${c};opacity:.7;flex:1;border-radius:1px"></div>`;
+  }).join('');
+}
+
+function renderMesh(){
+  const meshEl=document.getElementById('meshInfo');
+  meshEl.innerHTML=ASSETS.map(a=>{
+    const sig=Math.floor(Math.random()*15+82);
+    const c=sig>85?'var(--green2)':sig>70?'var(--gold2)':'var(--red2)';
+    return`<div class="mesh-node">
+      <div class="mesh-dot" style="background:${c}"></div>
+      <div style="flex:1"><div class="mesh-label">${a.name}</div><div class="mesh-bar"><div class="mesh-bar-fill" style="width:${sig}%;background:${c}"></div></div></div>
+      <div class="mesh-val">${sig}%</div></div>`;
+  }).join('');
+}
+
+function renderAcqToggle(){
+  const el=document.getElementById('acqToggle');
+  el.innerHTML=ACQ_MODES.map((m,i)=>`
+    <div class="acq-mode${m.active?' active':''}" onclick="toggleAcq(${i})">
+      <div><div class="acq-mode-label">${m.label}</div><div style="font-size:9px;color:var(--text3)">${m.sub}</div></div>
+      <div class="switch${m.active?' on':''}"></div>
+    </div>`).join('');
+}
+
+function toggleAcq(i){
+  ACQ_MODES.forEach((m,j)=>m.active=j===i);
+  renderAcqToggle();
+  notify(ACQ_MODES[i].label+' ativado');
+}
+
+// ======== SELECT ASSET ========
+function selectAsset(id){
+  selectedId=id;
+  const a=asset();
+  vibData=[];tempData=[];labels=[];
+  for(let i=0;i<MAX_PTS;i++){
+    labels.push('');
+    vibData.push(+(a.vibBase*(0.88+Math.random()*.28)).toFixed(3));
+    tempData.push(+(a.tempBase*(0.97+Math.random()*.06)).toFixed(1));
+  }
+  renderSidebar();renderHeader();renderOEE();renderKPIs();renderProcess();
+  initCharts();
+}
+
+function asset(){return ASSETS.find(a=>a.id===selectedId);}
+
+// ======== HEADER ========
+function renderHeader(){
+  const a=asset();
+  document.getElementById('assetTitle').textContent=a.name;
+  document.getElementById('assetSubtitle').textContent=`${a.type} — Sensor: YUT-${a.id}01 — Nó Mesh #${a.id}`;
+  // Add hero image next to title
+  const titleEl = document.getElementById('assetTitle').parentElement;
+  let hero = titleEl.querySelector('.asset-hero');
+  if(!hero){hero=document.createElement('img');hero.className='asset-hero';hero.style.marginRight='12px';hero.style.cursor='pointer';hero.title='Ver detalhes do ativo';titleEl.insertBefore(hero,titleEl.firstChild);}
+  hero.src=a.img;hero.alt=a.name;
+  hero.onclick=()=>openAssetDetail(a.id);
+  const b=document.getElementById('assetBadge');
+  if(a.status==='running'){b.className='badge badge-ok';b.innerHTML='<div class="dot-pulse dot-ok"></div>OPERANDO'}
+  else if(a.status==='warning'){b.className='badge badge-warn';b.innerHTML='<div class="dot-pulse dot-warn"></div>ALERTA'}
+  else{b.className='badge badge-crit';b.innerHTML='<div class="dot-pulse dot-crit"></div>FALHA'}
+  document.getElementById('lastSync').textContent='sync: '+new Date().toLocaleTimeString('pt-BR');
+}
+
+// ======== OEE ========
+function renderOEE(){
+  const a=asset();
+  document.getElementById('oeeNum').textContent=a.oee+'%';
+  const cvs=document.getElementById('oeeRing');
+  const ctx=cvs.getContext('2d');
+  const cx=55,cy=55,r=44,sw=9;
+  ctx.clearRect(0,0,110,110);
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='#1b1532';ctx.lineWidth=sw;ctx.stroke();
+  const end=-Math.PI/2+(Math.PI*2)*(a.oee/100);
+  ctx.beginPath();ctx.arc(cx,cy,r,-Math.PI/2,end);
+  ctx.strokeStyle=a.oee>=80?'#9b45d8':a.oee>=65?'#c8941a':'#8b1515';
+  ctx.lineWidth=sw;ctx.lineCap='round';ctx.stroke();
+  const metrics=[
+    {k:'Disponibilidade',v:a.avail,c:'#22c55e'},
+    {k:'Desempenho',v:a.perf,c:'#9b45d8'},
+    {k:'Qualidade',v:a.qual,c:'#c8941a'},
+  ];
+  document.getElementById('oeeBars').innerHTML=metrics.map(m=>`
+    <div class="bar-row">
+      <div class="bar-label"><span>${m.k}</span><span class="mono" style="color:${m.c}">${m.v}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${m.v}%;background:${m.c}"></div></div>
+    </div>`).join('');
+  document.getElementById('cycleCount').textContent=`Ciclo #${a.cycles.toLocaleString('pt-BR')}`;
+}
+
+// ======== KPIs ========
+function renderKPIs(){
+  const a=asset();
+  const hc=a.health>=80?'kpi-green':a.health>=55?'kpi-gold':'kpi-red';
+  const vc=a.rms<=a.vibBase*1.2?'kpi-green':a.rms<=a.vibBase*2?'kpi-gold':'kpi-red';
+  const tc=a.bearing<=65?'kpi-green':a.bearing<=70?'kpi-gold':'kpi-red';
+  const rows=`
+    <div class="kpi ${hc}">
+      <div class="kpi-label">Saúde do Ativo</div>
+      <div class="kpi-val">${a.health}<span class="kpi-unit">%</span></div>
+      <div style="height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-top:6px"><div style="height:100%;width:${a.health}%;border-radius:2px;background:${a.health>=80?'var(--green)':a.health>=55?'var(--gold)':'var(--red)'}"></div></div>
+    </div>
+    <div class="kpi ${vc}">
+      <div class="kpi-label">Vibração RMS</div>
+      <div class="kpi-val">${a.rms.toFixed(2)}<span class="kpi-unit"> g</span></div>
+      <div class="kpi-sub">Base: ${a.vibBase}g</div>
+      <div class="spark" id="kspark-vib"></div>
+    </div>
+    <div class="kpi ${tc}">
+      <div class="kpi-label">Temp. Rolamento</div>
+      <div class="kpi-val">${a.bearing.toFixed(1)}<span class="kpi-unit">°C</span></div>
+      <div class="kpi-sub">Limite: ${THRESHOLDS.temp.crit}°C</div>
+      <div class="spark" id="kspark-tmp"></div>
+    </div>
+    <div class="kpi kpi-pu">
+      <div class="kpi-label">Ciclos / Hora</div>
+      <div class="kpi-val">${Math.round(3600/(30+Math.random()*8))}<span class="kpi-unit"> c/h</span></div>
+      <div class="kpi-sub">Δ Turno: <span style="color:var(--green2)">+3%</span></div>
+    </div>`;
+  document.getElementById('kpiRow').innerHTML=rows;
+  setTimeout(()=>{renderKSpark('kspark-vib',a.vibBase);renderKSpark('kspark-tmp',a.tempBase/30);},20);
+}
+
+function renderKSpark(id,base){
+  const el=document.getElementById(id);if(!el)return;
+  const v=Array.from({length:14},()=>base*(0.85+Math.random()*.35));
+  const mx=Math.max(...v),mn=Math.min(...v);
+  el.innerHTML=v.map(d=>{
+    const h=Math.round(((d-mn)/(mx-mn+.01))*18+4);
+    return`<div class="spk-b" style="height:${h}px;background:var(--pu3);opacity:.8;flex:1;border-radius:1px"></div>`;
+  }).join('');
+}
+
+// ======== PROCESS ========
+function renderProcess(){
+  const a=asset();
+  document.getElementById('procSteps').innerHTML=a.process.map((s,i)=>{
+    const cls=i<a.currentState?'done':i===a.currentState?'active':'pending';
+    const icon=i<a.currentState?'✓':i===a.currentState?'▶':'○';
+    const dur=i===a.currentState?`<span class="proc-dur" style="color:var(--pu2)">${Math.floor(Math.random()*3+1)}m ${Math.floor(Math.random()*60)}s</span>`:
+      i<a.currentState?`<span class="proc-dur">${Math.floor(Math.random()*5+2)}m</span>`:'';
+    return`<div class="proc-step ${cls}"><div class="proc-icon ${cls}">${icon}</div>${s}${dur}</div>`;
+  }).join('');
+}
+
+// ======== CHARTS ========
+function initCharts(){
+  const a=asset();
+  const baseOpts={responsive:true,maintainAspectRatio:false,animation:{duration:0},
+    plugins:{legend:{display:false}},
+    scales:{x:{display:false,grid:{display:false}},y:{grid:{color:'rgba(42,30,72,.8)'},
+    ticks:{color:'#6a5a80',font:{family:'Space Mono',size:9}}}}};
+  if(vibChartInst)vibChartInst.destroy();
+  if(tempChartInst)tempChartInst.destroy();
+  const vColor=a.rms>THRESHOLDS.vib.crit?'#8b1515':a.rms>THRESHOLDS.vib.warn?'#c8941a':'#7b2fbe';
+  const tColor=a.bearing>THRESHOLDS.temp.crit?'#8b1515':a.bearing>THRESHOLDS.temp.warn?'#c8941a':'#1a8c4e';
+  vibChartInst=new Chart(document.getElementById('vibChart'),{type:'line',
+    data:{labels,datasets:[{data:vibData,borderColor:vColor,borderWidth:1.5,pointRadius:0,fill:true,backgroundColor:vColor+'22',tension:.4}]},
+    options:{...baseOpts,scales:{...baseOpts.scales,y:{...baseOpts.scales.y,suggestedMin:0,suggestedMax:a.vibBase*2.5}}}});
+  tempChartInst=new Chart(document.getElementById('tempChart'),{type:'line',
+    data:{labels,datasets:[{data:tempData,borderColor:tColor,borderWidth:1.5,pointRadius:0,fill:true,backgroundColor:tColor+'22',tension:.4}]},
+    options:{...baseOpts,scales:{...baseOpts.scales,y:{...baseOpts.scales.y,suggestedMin:a.tempBase-20,suggestedMax:a.tempBase+25}}}});
+}
+
+// ======== FFT ========
+function renderFFT(){
+  const a=asset();
+  const freqs=Array.from({length:80},(_,i)=>+(i*50+50).toFixed(0));
+  const amps=freqs.map(f=>{
+    let v=Math.random()*0.05+0.02;
+    const rpm=a.id==='A'?1450:a.id==='B'?1480:a.id==='C'?980:900;
+    const bpfo=rpm/60*4.7;const bpfi=rpm/60*5.4;
+    [1,2,3,4].forEach(n=>{
+      if(Math.abs(f-rpm/60*n)<30)v+=0.4/n+(a.rms>3?0.25:0.05);
+      if(Math.abs(f-bpfo*n)<25)v+=0.15/n+(a.rms>3?0.35:0.03);
+      if(Math.abs(f-bpfi*n)<25)v+=0.12/n;
+    });
+    return+v.toFixed(4);
+  });
+  const colors=amps.map(v=>v>0.4?'rgba(139,21,21,.85)':v>0.2?'rgba(200,148,26,.75)':'rgba(123,47,190,.65)');
+  if(fftChartInst)fftChartInst.destroy();
+  fftChartInst=new Chart(document.getElementById('fftChart'),{type:'bar',
+    data:{labels:freqs.map(f=>f+'Hz'),datasets:[{data:amps,backgroundColor:colors,borderWidth:0,barPercentage:.9}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},
+      plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#6a5a80',font:{family:'Space Mono',size:8},maxTicksLimit:12},grid:{color:'rgba(42,30,72,.4)'}},
+        y:{ticks:{color:'#6a5a80',font:{family:'Space Mono',size:9}},grid:{color:'rgba(42,30,72,.4)'},title:{display:true,text:'g',color:'#6a5a80',font:{size:9}}}}}});
+
+  const maxAmp=Math.max(...amps);
+  const peakFreq=freqs[amps.indexOf(maxAmp)];
+  document.getElementById('fftKPIs').innerHTML=`
+    <div class="kpi kpi-pu"><div class="kpi-label">Pico Máximo</div><div class="kpi-val" style="font-size:16px">${maxAmp.toFixed(3)}<span class="kpi-unit"> g</span></div></div>
+    <div class="kpi kpi-gold"><div class="kpi-label">Freq. Dominante</div><div class="kpi-val" style="font-size:16px">${peakFreq}<span class="kpi-unit"> Hz</span></div></div>
+    <div class="kpi ${maxAmp>0.4?'kpi-red':'kpi-green'}"><div class="kpi-label">Curtose</div><div class="kpi-val" style="font-size:16px">${(2.8+Math.random()*4).toFixed(2)}</div></div>
+    <div class="kpi kpi-pu"><div class="kpi-label">SNR</div><div class="kpi-val" style="font-size:16px">${(18+Math.random()*8).toFixed(1)}<span class="kpi-unit"> dB</span></div></div>`;
+
+  const rpm=a.id==='A'?1450:a.id==='B'?1480:a.id==='C'?980:900;
+  document.getElementById('harmonics').innerHTML=
+    [1,2,3,4].map(n=>`
+      <div class="alert-item alert-info" style="margin-bottom:4px">
+        <div class="alert-dot" style="background:var(--pu2);margin-top:4px"></div>
+        <div><div class="alert-msg">${n}× RPM — ${(rpm/60*n).toFixed(1)} Hz</div>
+        <div class="alert-meta"><span>Amp: ${(Math.random()*.3+.05).toFixed(3)} g</span><span>${n===1?'1X (rotação)':n===2?'2X (desbal.)':n===3?'3X (misan.)':'4X (folga)'}</span></div></div>
+      </div>`).join('');
+
+  const diags=maxAmp>0.4?
+    [{sev:'crit',msg:'Amplitude elevada na freq. de defeito externo de rolamento (BPFO)',rec:'Substituição de rolamento em até 72h'},
+     {sev:'warn',msg:'Harmônico 2× acima do threshold — possível desbalanceamento',rec:'Balanceamento dinâmico no próximo turno'}]:
+    [{sev:'info',msg:'Espectro dentro dos limites operacionais normais',rec:'Manter monitoramento periódico'},
+     {sev:'info',msg:'Nenhuma frequência de defeito de rolamento identificada',rec:'Próxima análise em 7 dias'}];
+  document.getElementById('spectralDiag').innerHTML=diags.map(d=>`
+    <div class="alert-item alert-${d.sev}" style="margin-bottom:5px">
+      <div class="alert-dot ad-${d.sev}"></div>
+      <div><div class="alert-msg">${d.msg}</div><div class="alert-meta">${d.rec}</div></div>
+    </div>`).join('');
+}
+
+function updateFFT(){renderFFT();}
+function triggerHighFreq(){notify('Aquisição de alta frequência iniciada...');setTimeout(renderFFT,800);}
+
+// ======== HISTORY ========
+function renderHistory(filter){
+  const days=['Seg','Ter','Qua','Qui','Sex','Sab','Dom'];
+  const datasets=ASSETS.map((a,i)=>{
+    const colors=['#7b2fbe','#8b1515','#1a8c4e','#c8941a','#2196F3','#FF5722'];
+    return{label:a.name.split(' ').slice(0,2).join(' '),data:days.map(()=>Math.round(a.oee*(0.9+Math.random()*.15))),borderColor:colors[i%colors.length],backgroundColor:colors[i%colors.length]+'18',borderWidth:1.5,pointRadius:3,tension:.3};
+  });
+  const baseOpts={responsive:true,maintainAspectRatio:false,animation:{duration:600},
+    plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#6a5a80',font:{size:9}},grid:{color:'rgba(42,30,72,.4)'}},
+      y:{ticks:{color:'#6a5a80',font:{family:'Space Mono',size:9},callback:v=>v+'%'},grid:{color:'rgba(42,30,72,.4)'},min:50,max:100}}};
+  if(histChartInst)histChartInst.destroy();
+  histChartInst=new Chart(document.getElementById('histChart'),{type:'line',data:{labels:days,datasets},options:{...baseOpts,plugins:{...baseOpts.plugins,legend:{display:true,labels:{color:'#a898cc',font:{size:10},boxWidth:10,boxHeight:10}}}}});
+  // small charts
+  ['availChart','stopChart','cycleChart'].forEach(id=>{if(window['_ch_'+id])window['_ch_'+id].destroy();});
+  window['_ch_availChart']=new Chart(document.getElementById('availChart'),{type:'bar',
+    data:{labels:days,datasets:[{data:days.map(()=>Math.round(88+Math.random()*10)),backgroundColor:'rgba(123,47,190,.6)',borderWidth:0,borderRadius:3}]},
+    options:{...baseOpts,scales:{...baseOpts.scales,y:{...baseOpts.scales.y,min:70}}}});
+  window['_ch_stopChart']=new Chart(document.getElementById('stopChart'),{type:'doughnut',
+    data:{labels:['Mec.','Elét.','Proc.','Qual.'],datasets:[{data:[35,25,25,15],backgroundColor:['#8b1515','#7b2fbe','#c8941a','#1a8c4e'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#a898cc',font:{size:9},boxWidth:8}}}}});
+  window['_ch_cycleChart']=new Chart(document.getElementById('cycleChart'),{type:'bar',
+    data:{labels:['M','T','N'],datasets:[{data:[Math.round(120+Math.random()*30),Math.round(120+Math.random()*30),Math.round(100+Math.random()*20)],backgroundColor:['rgba(123,47,190,.7)','rgba(200,148,26,.7)','rgba(42,30,72,.7)'],borderWidth:0,borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#6a5a80',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#6a5a80',font:{family:'Space Mono',size:9}},grid:{color:'rgba(42,30,72,.4)'}}}}});
+}
+
+function renderHistoryChart(v){renderHistory(v);}
+
+// ======== HEALTH MAP ========
+function renderMap(){
+  const a=asset();
+  const comps=Object.entries(a.components);
+  const scores=comps.map(([k,v])=>({name:k,score:v}));
+  const getColor=s=>s>=85?'rgba(26,140,78,.8)':s>=65?'rgba(200,148,26,.75)':s>=45?'rgba(139,21,21,.8)':'rgba(80,10,10,.9)';
+  let html=`<div style="font-size:10px;color:var(--text3);margin-bottom:8px">Componentes de: <b style="color:var(--pu2)">${a.name}</b></div>`;
+  html+=`<div style="display:flex;flex-direction:column;gap:6px">`;
+  scores.forEach(({name,score})=>{
+    const c=getColor(score);
+    const label=name.charAt(0).toUpperCase()+name.slice(1).replace(/([A-Z])/g,' $1');
+    html+=`<div onclick="showMapDetail('${name}',${score},'${a.name}')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px;border-radius:5px;border:1px solid var(--border2);transition:background .15s" onmouseover="this.style.background='var(--bg4)'" onmouseout="this.style.background='transparent'">
+      <div style="width:36px;height:36px;border-radius:5px;background:${c};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:rgba(255,255,255,.9);flex-shrink:0">${score}%</div>
+      <div style="flex:1">
+        <div style="font-size:11px;color:var(--text2)">${label}</div>
+        <div style="height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${score}%;background:${c};border-radius:2px"></div></div>
+      </div>
+    </div>`;
+  });
+  html+='</div>';
+  document.getElementById('healthMap').innerHTML=html;
+
+  // Timeline
+  const events=[
+    {time:'09:05',dot:'var(--red2)',text:'CRÍTICO: Vibração elevada — Prensa PH-02'},
+    {time:'08:55',dot:'var(--gold2)',text:'Alerta: Temp óleo 68°C — Prensa PH-02'},
+    {time:'08:47',dot:'var(--gold2)',text:'Eficiência térmica 94.2% — Caldeira CA-03'},
+    {time:'08:31',dot:'var(--pu2)',text:'Ciclo #3.421 concluído — Corte Laser CL-01'},
+    {time:'08:00',dot:'var(--green2)',text:'Início de turno — todos os ativos operacionais'},
+    {time:'07:15',dot:'var(--pu2)',text:'Calibração OK — Robô MR-06'},
+    {time:'06:30',dot:'var(--green2)',text:'Sistema inicializado — Gateway YUT-GW-01 online'},
+  ];
+  document.getElementById('timeline').innerHTML=events.map(e=>`
+    <div class="tl-item">
+      <div class="tl-time">${e.time}</div>
+      <div class="tl-dot-wrap"><div class="tl-dot" style="background:${e.dot}"></div></div>
+      <div class="tl-text">${e.text}</div>
+    </div>`).join('');
+}
+
+function showMapDetail(comp,score,assetName){
+  document.getElementById('mapAssetSel').textContent=assetName+' — '+comp;
+  const label=comp.charAt(0).toUpperCase()+comp.slice(1).replace(/([A-Z])/g,' $1');
+  const c=score>=85?'var(--green2)':score>=65?'var(--gold2)':'var(--red2)';
+  const recs=score>=85?['Continuar monitoramento periódico','Próxima inspeção em 30 dias']:
+    score>=65?['Inspecionar visualmente na próxima oportunidade','Monitoramento intensificado (2× freq.)','Avaliar lubrificação']:
+    ['Intervenção imediata recomendada','Substituição preventiva planejada','Parada programada solicitada'];
+  document.getElementById('mapDetail').innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <div style="font-size:32px;font-weight:700;font-family:'Space Mono',monospace;color:${c}">${score}%</div>
+      <div><div style="font-size:12px;font-weight:500">${label}</div><div style="font-size:10px;color:var(--text3)">Score de saúde</div></div>
+    </div>
+    <div style="font-size:10px;font-weight:600;letter-spacing:1px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Recomendações</div>
+    ${recs.map(r=>`<div style="display:flex;gap:6px;margin-bottom:5px;font-size:11px;color:var(--text2)"><div style="color:var(--pu2);flex-shrink:0">›</div>${r}</div>`).join('')}`;
+}
+
+// ======== CONFIG ========
+function renderConfig(){
+  const vibHtml=`
+    <div class="thresh-item">
+      <div class="thresh-label">Alerta Amarelo <span class="thresh-val" id="tv-warn">${THRESHOLDS.vib.warn} g</span></div>
+      <input type="range" min="0.5" max="8" step="0.1" value="${THRESHOLDS.vib.warn}" oninput="THRESHOLDS.vib.warn=+this.value;document.getElementById('tv-warn').textContent=this.value+' g'">
+    </div>
+    <div class="thresh-item">
+      <div class="thresh-label">Crítico Vermelho <span class="thresh-val" id="tv-crit">${THRESHOLDS.vib.crit} g</span></div>
+      <input type="range" min="1" max="15" step="0.1" value="${THRESHOLDS.vib.crit}" oninput="THRESHOLDS.vib.crit=+this.value;document.getElementById('tv-crit').textContent=this.value+' g'">
+    </div>`;
+  const tmpHtml=`
+    <div class="thresh-item">
+      <div class="thresh-label">Alerta Amarelo <span class="thresh-val" id="tt-warn">${THRESHOLDS.temp.warn}°C</span></div>
+      <input type="range" min="40" max="90" step="1" value="${THRESHOLDS.temp.warn}" oninput="THRESHOLDS.temp.warn=+this.value;document.getElementById('tt-warn').textContent=this.value+'°C'">
+    </div>
+    <div class="thresh-item">
+      <div class="thresh-label">Crítico Vermelho <span class="thresh-val" id="tt-crit">${THRESHOLDS.temp.crit}°C</span></div>
+      <input type="range" min="50" max="110" step="1" value="${THRESHOLDS.temp.crit}" oninput="THRESHOLDS.temp.crit=+this.value;document.getElementById('tt-crit').textContent=this.value+'°C'">
+    </div>`;
+  document.getElementById('vibThresh').innerHTML=vibHtml;
+  document.getElementById('tempThresh').innerHTML=tmpHtml;
+  document.getElementById('acqParams').innerHTML=`
+    <div class="kpi kpi-pu">
+      <div class="kpi-label">Freq. Baixa (Processo)</div>
+      <div class="kpi-val" style="font-size:16px">200<span class="kpi-unit"> Hz</span></div>
+      <input type="range" min="50" max="500" step="10" value="200" style="margin-top:8px">
+    </div>
+    <div class="kpi kpi-gold">
+      <div class="kpi-label">Freq. Alta (PdM)</div>
+      <div class="kpi-val" style="font-size:16px">32<span class="kpi-unit"> kHz</span></div>
+      <input type="range" min="8" max="64" step="8" value="32" style="margin-top:8px">
+    </div>
+    <div class="kpi kpi-green">
+      <div class="kpi-label">Intervalo Sync</div>
+      <div class="kpi-val" style="font-size:16px">1.2<span class="kpi-unit"> s</span></div>
+      <input type="range" min="0.5" max="10" step="0.5" value="1.2" style="margin-top:8px">
+    </div>`;
+}
+
+// ======== ALERTS ========
+function updateAlertBadge(){
+  allAlertsData=ASSETS.flatMap(a=>a.alerts.map(al=>({...al,assetId:a.id})));
+  const crit=allAlertsData.filter(a=>a.sev==='crit').length;
+  document.getElementById('alertBadge').textContent=crit||allAlertsData.length;
+}
+
+function renderAllAlerts(){
+  let filtered=alertFilter==='all'?allAlertsData:allAlertsData.filter(a=>a.sev===alertFilter);
+  filtered.sort((a,b)=>b.ts-a.ts);
+  document.getElementById('allAlerts').innerHTML=filtered.length?filtered.map(al=>`
+    <div class="alert-item alert-${al.sev}">
+      <div class="alert-dot ad-${al.sev}"></div>
+      <div style="flex:1">
+        <div class="alert-msg">${al.msg}</div>
+        <div class="alert-meta"><span>${al.asset||al.assetId}</span><span>${al.time}</span></div>
+        <div style="font-size:10px;color:var(--text2);margin-top:4px;line-height:1.4">${al.detail||''}</div>
+      </div>
+      <button onclick="dismissAlert('${al.id}')" style="background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:14px;line-height:1;padding:0 4px">×</button>
+    </div>`).join(''):`<div style="color:var(--text3);font-size:11px;padding:20px 0;text-align:center">Nenhum alerta no filtro selecionado</div>`;
+}
+
+function filterAlerts(f){
+  alertFilter=f;
+  ['all','crit','warn','info'].forEach(k=>{
+    const el=document.getElementById('af-'+k);
+    el.style.borderColor=k===f?'var(--pu3)':'';
+    el.style.color=k===f?'var(--pu2)':'';
+  });
+  renderAllAlerts();
+}
+
+function dismissAlert(id){
+  ASSETS.forEach(a=>{a.alerts=a.alerts.filter(al=>al.id!==id);});
+  updateAlertBadge();renderAllAlerts();
+}
+
+function clearAlerts(){
+  ASSETS.forEach(a=>{a.alerts=[];});
+  updateAlertBadge();renderAllAlerts();
+  notify('Todos os alertas foram limpos');
+}
+
+// ======== PRESCRIPTIONS ========
+function renderPrescriptions(){
+  const pending=PRESCRIPTIONS.filter(p=>p.status==='pending');
+  const done=PRESCRIPTIONS.filter(p=>p.status==='done');
+  document.getElementById('prescCount').textContent=pending.length+' pendentes';
+  const pColor=p=>p.priority==='crit'?'ps-pending kpi-red':p.priority==='warn'?'ps-pending':p.priority==='info'?'ps-pending kpi-pu':'ps-pending';
+  document.getElementById('prescList').innerHTML=pending.map(p=>`
+    <div class="presc-item">
+      <div class="presc-title">
+        ${p.title}
+        <span class="presc-status ${p.priority==='crit'?'ps-pending' :p.priority==='info'?'ps-done':'ps-pending'}" style="${p.priority==='crit'?'background:rgba(139,21,21,.15);color:var(--red2)':p.priority==='warn'?'background:rgba(200,148,26,.12);color:var(--gold2)':'background:rgba(123,47,190,.12);color:var(--pu2)'}">PENDENTE</span>
+      </div>
+      <div style="font-size:9px;color:var(--text3);margin-bottom:4px">${p.asset} — ${p.created}</div>
+      <div class="presc-body">${p.body}</div>
+      <button onclick="completePresc('${p.id}')" style="margin-top:7px;background:rgba(26,140,78,.1);border:1px solid rgba(26,140,78,.25);border-radius:5px;padding:4px 10px;font-size:10px;color:var(--green2);cursor:pointer;font-family:'DM Sans',sans-serif;width:100%">Marcar como Concluído</button>
+    </div>`).join('');
+  document.getElementById('prescDone').innerHTML=done.map(p=>`
+    <div class="presc-item" style="opacity:.6">
+      <div class="presc-title">${p.title}<span class="presc-status ps-done">CONCLUÍDO</span></div>
+      <div class="presc-body">${p.body}</div>
+    </div>`).join('');
+}
+
+function completePresc(id){
+  const p=PRESCRIPTIONS.find(p=>p.id===id);
+  if(p){p.status='done';renderPrescriptions();notify('Prescrição marcada como concluída','var(--green)');} 
+}
+
+// ======== FAULT INJECTION ========
+const FAULT_TYPES=[
+  {id:'cavitation',label:'Cavitação — Bomba C',desc:'Injeta pico de vibração 3× baseline com frequência de cavitação',color:'var(--red2)'},
+  {id:'bearing',label:'Falha de Rolamento',desc:'Simula frequências BPFO/BPFI elevadas no espectro',color:'var(--red2)'},
+  {id:'unbalance',label:'Desbalanceamento',desc:'Aumenta amplitude 1× RPM — desbalanceamento dinâmico',color:'var(--gold2)'},
+  {id:'overheat',label:'Superaquecimento',desc:'Temperatura do rolamento acima do limiar crítico',color:'var(--gold2)'},
+  {id:'microstop',label:'Microparada',desc:'Simula 5 microparadas consecutivas impactando OEE',color:'var(--pu2)'},
+];
+
+function openFaultModal(){
+  faultType=FAULT_TYPES[0].id;
+  document.getElementById('faultOptions').innerHTML=FAULT_TYPES.map(f=>`
+    <label style="display:flex;align-items:flex-start;gap:10px;padding:9px;border-radius:6px;border:1px solid var(--border2);margin-bottom:6px;cursor:pointer">
+      <input type="radio" name="faultType" value="${f.id}" ${f.id===faultType?'checked':''} onchange="faultType=this.value" style="margin-top:2px;accent-color:var(--pu)">
+      <div><div style="font-size:12px;font-weight:500;color:${f.color}">${f.label}</div><div style="font-size:10px;color:var(--text3);margin-top:2px">${f.desc}</div></div>
+    </label>`).join('');
+  document.getElementById('faultModal').classList.add('open');
+}
+
+function closeFaultModal(){document.getElementById('faultModal').classList.remove('open');}
+
+function injectFault(){
+  closeFaultModal();
+  const a=asset();
+  if(faultType==='cavitation'||faultType==='bearing'){
+    a.rms=+(a.vibBase*3.2).toFixed(2);a.status='warning';a.health=Math.max(a.health-25,30);
+    const newAlert={id:'f'+Date.now(),sev:'crit',msg:`[FALHA INJETADA] ${faultType==='cavitation'?'Cavitação detectada':'Falha de rolamento'} — pico ${a.rms.toFixed(2)}g`,detail:'Falha injetada para fins de teste. Score de confiança: 94%.',asset:a.name,time:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),ts:Date.now()};
+    a.alerts.unshift(newAlert);
+  } else if(faultType==='overheat'){
+    a.bearing=+(THRESHOLDS.temp.crit+5+Math.random()*5).toFixed(1);
+    a.alerts.unshift({id:'f'+Date.now(),sev:'crit',msg:`[FALHA INJETADA] Superaquecimento: ${a.bearing.toFixed(1)}°C`,detail:'Temperatura crítica simulada.',asset:a.name,time:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),ts:Date.now()});
+  } else if(faultType==='microstop'){
+    a.oee=Math.max(a.oee-18,40);
+    a.alerts.unshift({id:'f'+Date.now(),sev:'warn',msg:'[FALHA INJETADA] 5 microparadas consecutivas',detail:'OEE reduzido em 18pp. Disponibilidade comprometida.',asset:a.name,time:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),ts:Date.now()});
+  } else {
+    a.rms=+(a.vibBase*2.1).toFixed(2);
+    a.alerts.unshift({id:'f'+Date.now(),sev:'warn',msg:'[FALHA INJETADA] Desbalanceamento dinâmico detectado',asset:a.name,time:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),ts:Date.now()});
+  }
+  PRESCRIPTIONS.unshift({id:'pf'+Date.now(),title:'[AUTO] Diagnóstico de falha injetada — '+a.name,asset:a.name,priority:faultType==='microstop'?'warn':'crit',status:'pending',body:'Prescrição automática gerada pelo Agente Omega. Verificar ativo imediatamente e executar protocolo de resposta a falha.',created:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});
+  notify('⚠ Falha injetada em '+a.name,'var(--red)');
+  updateAlertBadge();renderHeader();renderKPIs();renderOEE();renderPrescriptions();renderSidebar();
+  setTimeout(()=>{
+    const msg=`Detectei uma falha injetada em <b>${a.name}</b>. Tipo: <b>${FAULT_TYPES.find(f=>f.id===faultType)?.label}</b>.<br><br>Diagnóstico preliminar gerado. Recomendo inspeção imediata e revisão das prescrições no painel ao lado.`;
+    addMsg('ai',msg);
+    showRP('presc');
+  },1000);
+}
+
+// ======== EXPORT ========
+function exportReport(){
+  const a=asset();
+  const txt=`RELATÓRIO FACTORYOPS — OMEGA SENSE\n${'='.repeat(40)}\nGerado: ${new Date().toLocaleString('pt-BR')}\n\nATIVO: ${a.name}\nTipo: ${a.type}\nStatus: ${a.status.toUpperCase()}\n\nOEE: ${a.oee}%\n  Disponibilidade: ${a.avail}%\n  Desempenho: ${a.perf}%\n  Qualidade: ${a.qual}%\n\nSaúde: ${a.health}%\nVibração RMS: ${a.rms.toFixed(3)} g (baseline: ${a.vibBase} g)\nTemperatura: ${a.bearing.toFixed(1)}°C\n\nALERTAS ATIVOS: ${a.alerts.length}\n${a.alerts.map(al=>`  [${al.sev.toUpperCase()}] ${al.msg}`).join('\n')}\n\nLIMIARES:\n  Vibração — Aviso: ${THRESHOLDS.vib.warn}g | Crítico: ${THRESHOLDS.vib.crit}g\n  Temperatura — Aviso: ${THRESHOLDS.temp.warn}°C | Crítico: ${THRESHOLDS.temp.crit}°C`;
+  const blob=new Blob([txt],{type:'text/plain'});
+  const url=URL.createObjectURL(blob);
+  const a2=document.createElement('a');a2.href=url;a2.download=`factoryops_report_${a.id}_${Date.now()}.txt`;a2.click();
+  URL.revokeObjectURL(url);
+  notify('Relatório exportado com sucesso','var(--green)');
+}
+
+// ======== REAL-TIME UPDATE ========
+setInterval(()=>{
+  const a=asset();
+  const noise=()=>(Math.random()-.5)*.08;
+  const spike=Math.random()<.03?1.5:1;
+  a.rms=Math.max(.1,+(a.rms*(1+noise()*1.5)*spike).toFixed(3));
+  a.bearing=Math.max(20,+(a.bearing*(1+noise()*.4)).toFixed(1));
+  if(vibData.length>=MAX_PTS){vibData.shift();tempData.shift();labels.shift();}
+  vibData.push(a.rms);tempData.push(a.bearing);labels.push('');
+  if(vibChartInst){vibChartInst.data.datasets[0].data=vibData;vibChartInst.update('none');}
+  if(tempChartInst){tempChartInst.data.datasets[0].data=tempData;tempChartInst.update('none');}
+  document.getElementById('vibNow').textContent=a.rms.toFixed(3)+' g';
+  document.getElementById('tempNow').textContent=a.bearing.toFixed(1)+'°C';
+  document.getElementById('lastSync').textContent='sync: '+new Date().toLocaleTimeString('pt-BR');
+  if(Math.random()<.05)renderSbSpark(a);
+},1300);
+
+// ======== CHAT ========
+const PRESETS=['Diagnóstico atual','Causa-raiz do alerta','Ações imediatas','Estimar RUL','Impacto no OEE'];
+function renderChatPresets(){
+  document.getElementById('chatPresets').innerHTML=PRESETS.map(p=>`<button class="preset" onclick="usePreset('${p}')">${p}</button>`).join('');
+}
+function usePreset(t){document.getElementById('chatIn').value=t;sendChat();}
+
+function addMsg(role,html){
+  const el=document.getElementById('chatMsgs');
+  const div=document.createElement('div');
+  div.className='msg msg-'+role;
+  div.innerHTML=`<div class="msg-label">${role==='user'?'OPERADOR':'AGENTE OMEGA'}</div>${html}`;
+  el.appendChild(div);el.scrollTop=el.scrollHeight;
+}
+
+// ======== LOCAL RESPONSE ENGINE ========
+function localResponse(text, a){
+  const q = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const vibOk = a.rms <= a.vibBase * 1.2;
+  const vibWarn = a.rms > THRESHOLDS.vib.warn;
+  const vibCrit = a.rms > THRESHOLDS.vib.crit;
+  const tempOk = a.bearing <= a.tempBase * 1.1;
+  const tempWarn = a.bearing > THRESHOLDS.temp.warn;
+  const tempCrit = a.bearing > THRESHOLDS.temp.crit;
+  const oeeStatus = a.oee >= 80 ? 'dentro da meta' : a.oee >= 65 ? 'abaixo da meta' : 'crítico — intervenção necessária';
+  const healthStatus = a.health >= 80 ? 'boa' : a.health >= 55 ? 'degradada' : 'crítica';
+  const vibDelta = ((a.rms - a.vibBase) / a.vibBase * 100).toFixed(0);
+  const tempDelta = (a.bearing - a.tempBase).toFixed(1);
+  const compEntries = Object.entries(a.components);
+  const worstComp = compEntries.sort((x,y)=>x[1]-y[1])[0];
+  const worstLabel = worstComp[0].replace(/_/g,' ');
+  const activeAlerts = a.alerts.filter(al=>al.sev==='crit'||al.sev==='warn');
+  const rul = Math.round(a.health * 3.2);
+
+  // — Saudações
+  if(/^(ola|oi|hey|hello|bom dia|boa tarde|boa noite|tudo bem|tudo bom|como vai|e ai|salve)/.test(q)){
+    const hora = new Date().getHours();
+    const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+    return `👋 <b>${saudacao}!</b> Sou o <b>Agente Omega</b>, assistente de manutenção preditiva da FactoryOps.<br><br>Estou monitorando <b>6 ativos</b> da Linha 1 — MetalForm Indústria, Campinas.<br><br>No momento o ativo selecionado é <b>${a.name}</b> com saúde em <b style="color:${a.health>=80?'var(--green2)':a.health>=55?'var(--gold2)':'var(--red2)'}">${a.health}%</b>.<br><br>Como posso ajudar? Pergunte sobre diagnóstico, vibração, temperatura, OEE ou manutenção. 🔧`;
+  }
+
+  // — Sobre a fábrica
+  if(/fabrica|fabr|empresa|metalform|industria|campinas|quem e|onde fica|cnpj|segmento|negocio/.test(q)){
+    return `🏭 <b>MetalForm Indústria Ltda.</b><br><br>📍 Campinas, SP — CNPJ: 12.345.678/0001-90<br>🔩 Segmento: <b>Metalurgia / Peças Estampadas</b><br>📦 Capacidade: <b>450 ton/mês</b><br>🕐 Operação: <b>3 turnos (24h)</b><br>👥 Colaboradores: <b>182</b><br>📋 Certificações: <b>ISO 9001 / ISO 14001</b><br>🚗 Clientes: <b>Automotivo e Linha Branca</b><br><br>A fábrica opera a <b>Linha 1</b> com 6 ativos monitorados em tempo real pelo sistema FactoryOps + Omega Sense v2.`;
+  }
+
+  // — Sobre o processo de fabricação
+  if(/processo|fabricacao|como funciona|como e feito|etapa|fluxo|linha|como produz|o que produz|o que faz|faz aqui/.test(q)){
+    return `⚙️ <b>Processo de Fabricação — Linha 1</b><br><br><b>1.</b> 📦 <b>Recebimento</b> — Bobinas e barras de aço inspecionadas<br><b>2.</b> ✂️ <b>Corte a Laser</b> — Chapas em geometria CNC <i>(Corte Laser CL-01)</i><br><b>3.</b> 🪚 <b>Corte de Perfis</b> — Barras e tubos por serra CNC <i>(Máquina de Corte MC-05)</i><br><b>4.</b> 🗜️ <b>Conformação</b> — Laminação e prensagem 200t <i>(Prensa PH-02 + Rolo RC-04)</i><br><b>5.</b> 🔥 <b>Soldagem</b> — Montagem robotizada MIG/TIG <i>(Manipulador MR-06)</i><br><b>6.</b> ♨️ <b>Tratamento Térmico</b> — Vapor 15 t/h <i>(Caldeira CA-03)</i><br><b>7.</b> 🎨 <b>Acabamento</b> — Pintura eletrostática e revestimento<br><b>8.</b> 🔍 <b>Inspeção</b> — Controle dimensional e ensaios não destrutivos`;
+  }
+
+  // — Sobre o sistema / FactoryOps / Yuta
+  if(/sistema|factoryops|omega sense|software|plataforma|o que e isso|para que serve|yuta|aplicativo/.test(q)){
+    return `📱 <b>FactoryOps — Omega Sense v2</b><br><br>Plataforma de <b>manutenção preditiva e prescritiva</b> desenvolvida pela <b>Yuta Prevent</b>.<br><br>🔬 <b>O que monitora:</b><br>• Vibração RMS e espectro FFT (0–12.800 Hz)<br>• Temperatura de rolamentos e mancais<br>• OEE: Disponibilidade, Desempenho e Qualidade<br>• Saúde por componente de cada ativo<br><br>📡 <b>Sensor Omega Sense v2:</b><br>• Acelerômetro triaxial MEMS ±16g | IP67<br>• Mesh 915 MHz | Bateria até 5 anos<br><br>🤖 O <b>Agente Omega</b> gera diagnósticos e prescrições automáticas em tempo real.`;
+  }
+
+  // — Lista de ativos / máquinas
+  if(/ativo|maquina|equipamento|quais sao|lista|quantos ativos|que maquinas|linha 1/.test(q)){
+    return `🏗️ <b>Ativos Monitorados — Linha 1</b><br><br><b>1.</b> ✂️ <b>Corte Laser CL-01</b> — TruLaser 3030 Fiber 4kW (TRUMPF)<br><b>2.</b> 🗜️ <b>Prensa Hidráulica PH-02</b> — HPX-200T 200 ton (Schuler AG)<br><b>3.</b> ♨️ <b>Caldeira Industrial CA-03</b> — ATA FT-15 Flamotubular 15 t/h<br><b>4.</b> 🔄 <b>Rolo Compressor RC-04</b> — RF-800 Multi-Stage (Gasparini)<br><b>5.</b> 🪚 <b>Máquina de Corte MC-05</b> — KASTOmicut E 4.6 Serra CNC<br><b>6.</b> 🤖 <b>Manipulador Robótico MR-06</b> — IRB 6700-200/2.60 (ABB)<br><br>Clique em qualquer ativo na barra lateral para monitorar em detalhes. 👈`;
+  }
+
+  // — Obrigado / encerramento
+  if(/obrigad|valeu|thanks|agradeço|perfeito|otimo|excelente|legal|show|gostei/.test(q)){
+    return `😊 Disponha! Estou aqui 24/7 monitorando a Linha 1. Se precisar de mais análises, é só perguntar. Bom turno! 🔧`;
+  }
+
+  // — Diagnóstico atual / status
+  if(/diagnostico|diagn|situacao|situação|status|como esta|como está|estado atual|resumo/.test(q)){
+    const vibLine = vibCrit
+      ? `⚠️ Vibração em <b>${a.rms.toFixed(2)} g</b> — <b>nível CRÍTICO</b> (${vibDelta}% acima do baseline)`
+      : vibWarn
+      ? `⚠️ Vibração em <b>${a.rms.toFixed(2)} g</b> — acima do limiar de aviso`
+      : `✅ Vibração normal em <b>${a.rms.toFixed(2)} g</b>`;
+    const tempLine = tempCrit
+      ? `🌡️ Temperatura em <b>${a.bearing.toFixed(1)}°C</b> — <b>CRÍTICO</b> (${tempDelta}°C acima do baseline)`
+      : tempWarn
+      ? `🌡️ Temperatura em <b>${a.bearing.toFixed(1)}°C</b> — aviso de aquecimento`
+      : `✅ Temperatura normal em <b>${a.bearing.toFixed(1)}°C</b>`;
+    return `📊 <b>Diagnóstico — ${a.name}</b><br><br>
+${vibLine}<br>
+${tempLine}<br>
+📈 OEE: <b>${a.oee}%</b> — ${oeeStatus}<br>
+🫀 Saúde geral: <b>${a.health}%</b> (${healthStatus})<br>
+🔄 Ciclos realizados: <b>${a.cycles.toLocaleString('pt-BR')}</b><br>
+🔧 Componente mais crítico: <b>${worstLabel}</b> (${worstComp[1]}%)<br><br>
+${activeAlerts.length ? `⚡ <b>${activeAlerts.length} alerta(s) ativo(s)</b> — requer atenção.` : '✅ Nenhum alerta crítico ativo no momento.'}`;
+  }
+
+  // — Causa raiz / causa provável
+  if(/causa|raiz|porque|por que|motivo|origem|falha|problema/.test(q)){
+    const causas = [];
+    if(vibCrit || vibWarn) causas.push(`vibração elevada (+${vibDelta}% do baseline) — possível desbalanceamento, folga mecânica ou desgaste de componente rotativo`);
+    if(tempCrit || tempWarn) causas.push(`temperatura acima do nominal (+${tempDelta}°C) — provável degradação de lubrificação ou problema no sistema de resfriamento`);
+    if(a.health < 60) causas.push(`saúde geral comprometida (${a.health}%) — múltiplos componentes com desgaste acumulado`);
+    if(!causas.length) causas.push('nenhuma anomalia significativa detectada pelos sensores no momento');
+    return `🔍 <b>Análise de Causa Provável — ${a.name}</b><br><br>
+Com base nos dados do sensor <b>YUT-${a.id}01</b>:<br><br>
+${causas.map((c,i)=>`${i+1}. ${c}`).join('<br>')}<br><br>
+O componente com maior índice de degradação é o <b>${worstLabel}</b> (score ${worstComp[1]}%). Recomendo análise espectral FFT para confirmar diagnóstico.`;
+  }
+
+  // — Ações imediatas / o que fazer
+  if(/acao|ação|imediata|fazer|recomend|prescri|intervencao|intervenção/.test(q)){
+    const acoes = [];
+    if(vibCrit) acoes.push('🔴 <b>URGENTE:</b> Paralisar operação e inspecionar componentes rotativos — vibração em nível crítico');
+    else if(vibWarn) acoes.push('🟡 Monitorar vibração a cada 30 min e programar inspeção no próximo turno');
+    if(tempCrit) acoes.push('🔴 <b>URGENTE:</b> Verificar sistema de lubrificação e resfriamento imediatamente');
+    else if(tempWarn) acoes.push('🟡 Checar nível e qualidade do lubrificante — temperatura em zona de aviso');
+    if(a.health < 60) acoes.push(`🔴 Agendar manutenção corretiva para o componente <b>${worstLabel}</b>`);
+    if(!acoes.length) acoes.push('✅ Manter monitoramento padrão — nenhuma ação imediata necessária', '📋 Seguir plano de manutenção preventiva conforme calendário');
+    return `⚙️ <b>Ações Prescritivas — ${a.name}</b><br><br>
+${acoes.join('<br>')}<br><br>
+⏱ <b>Prazo:</b> ${vibCrit || tempCrit ? 'Imediato — próxima hora' : a.status === 'warning' ? 'Até o fim do turno' : 'Próxima janela de manutenção programada'}`;
+  }
+
+  // — RUL / vida útil restante
+  if(/rul|vida util|vida útil|restante|quanto tempo|durabilidade|vida|duracao|duração/.test(q)){
+    return `⏱ <b>Estimativa de Vida Útil Restante (RUL) — ${a.name}</b><br><br>
+Com base nos indicadores atuais:<br><br>
+🫀 Saúde atual: <b>${a.health}%</b><br>
+📉 Taxa de degradação estimada: <b>${((100-a.health)/12).toFixed(1)}% / mês</b><br>
+⏳ RUL estimado: <b>~${rul} dias</b> até atingir limiar crítico<br><br>
+⚠️ O componente <b>${worstLabel}</b> (${worstComp[1]}%) é o principal limitante. ${worstComp[1]<65?'Planejar substituição ou revisão em breve.':'Monitorar evolução nas próximas semanas.'}`;
+  }
+
+  // — OEE / eficiência
+  if(/oee|eficiencia|eficiência|disponibilidade|desempenho|qualidade|producao|produção|perdas/.test(q)){
+    const oeeGap = 85 - a.oee;
+    return `📈 <b>Análise de OEE — ${a.name}</b><br><br>
+OEE atual: <b>${a.oee}%</b> (meta: 85%)<br><br>
+• Disponibilidade: <b>${a.avail}%</b> ${a.avail < 90 ? '⚠️ abaixo da meta' : '✅'}<br>
+• Desempenho: <b>${a.perf}%</b> ${a.perf < 90 ? '⚠️ abaixo da meta' : '✅'}<br>
+• Qualidade: <b>${a.qual}%</b> ${a.qual < 95 ? '⚠️' : '✅'}<br><br>
+${oeeGap > 0 ? `📉 Gap de <b>${oeeGap}pp</b> em relação à meta — a maior perda está em <b>${a.avail<a.perf&&a.avail<a.qual?'Disponibilidade':a.perf<a.qual?'Desempenho':'Qualidade'}</b>.` : `✅ OEE acima da meta. Manter condições operacionais atuais.`}`;
+  }
+
+  // — Vibração
+  if(/vibracao|vibração|rms|vibra|oscila|tremor|batimento/.test(q)){
+    return `〰️ <b>Análise de Vibração — ${a.name}</b><br><br>
+RMS atual: <b>${a.rms.toFixed(3)} g</b><br>
+Baseline: <b>${a.vibBase} g</b> | Δ: <b>${vibDelta > 0 ? '+' : ''}${vibDelta}%</b><br>
+Limiar aviso: ${THRESHOLDS.vib.warn}g | Limiar crítico: ${THRESHOLDS.vib.crit}g<br><br>
+${vibCrit ? '🔴 <b>NÍVEL CRÍTICO</b> — Parada para inspeção recomendada. Verificar rolamentos, acoplamentos e balanceamento.' : vibWarn ? '🟡 <b>Nível de aviso</b> — Monitorar tendência e planejar inspeção.' : '✅ <b>Vibração dentro dos parâmetros normais.</b> Continuar monitoramento padrão.'}`;
+  }
+
+  // — Temperatura
+  if(/temperatura|temp|calor|aqueciment|thermal|termic/.test(q)){
+    return `🌡️ <b>Análise de Temperatura — ${a.name}</b><br><br>
+Temp. rolamento: <b>${a.bearing.toFixed(1)}°C</b><br>
+Baseline: <b>${a.tempBase}°C</b> | Δ: <b>${tempDelta > 0 ? '+' : ''}${tempDelta}°C</b><br>
+Limiar aviso: ${THRESHOLDS.temp.warn}°C | Limiar crítico: ${THRESHOLDS.temp.crit}°C<br><br>
+${tempCrit ? '🔴 <b>TEMPERATURA CRÍTICA</b> — Verificar lubrificação, ventilação e trocador de calor urgentemente.' : tempWarn ? '🟡 <b>Aviso de temperatura</b> — Checar lubrificante e sistema de resfriamento.' : '✅ <b>Temperatura normal.</b> Continuar monitoramento padrão.'}`;
+  }
+
+  // — Manutenção / quando fazer
+  if(/manutencao|manutenção|preventiva|preditiva|trocar|troca|lubrific|inspe|agend/.test(q)){
+    return `🔧 <b>Plano de Manutenção — ${a.name}</b><br><br>
+Com base no estado atual (saúde ${a.health}%, ${a.cycles.toLocaleString('pt-BR')} ciclos):<br><br>
+${a.health < 60 ? '🔴 Manutenção <b>corretiva urgente</b> recomendada — não aguardar próxima janela programada.<br>' : ''}
+${a.health < 80 ? `🟡 <b>Preditiva:</b> Planejar revisão do componente <b>${worstLabel}</b> na próxima janela disponível.<br>` : ''}
+📋 <b>Preventiva:</b> Seguir plano de lubrificação e inspeção conforme calendário do fabricante.<br>
+📡 <b>Preditiva contínua:</b> Sensor Omega Sense v2 monitorando vibração e temperatura 24/7.<br><br>
+⏳ Próxima intervenção estimada: <b>~${rul > 30 ? Math.min(rul, 90) : rul} dias</b>`;
+  }
+
+  // — Sensor / comunicação / rede
+  if(/sensor|omega|mesh|rede|gateway|sinal|bateria|comunicacao|comunicação|conectividade/.test(q)){
+    return `📡 <b>Status do Sensor — YUT-${a.id}01 (Omega Sense v2)</b><br><br>
+✅ Conectado via rede Mesh 915 MHz<br>
+✅ Gateway: YUT-GW-01 online<br>
+📶 RSSI: -62 dBm (sinal adequado)<br>
+🔋 Bateria: Li-SOCl2 3.6V — estimativa >4 anos restantes<br>
+🔄 Intervalo de sincronização: 1.2s<br>
+🌡️ Temperatura interna do sensor: 32°C<br><br>
+Modo ativo: <b>Contínuo (baixa freq.) + Pontual (alta freq.)</b><br>
+Último dado recebido: há <b>&lt;2 segundos</b>`;
+  }
+
+  // — Ajuda / o que você faz
+  if(/ajuda|help|o que voce|o que você|capacidade|funciona|comando|pode fazer|posso perguntar/.test(q)){
+    return `🤖 <b>Agente Omega — FactoryOps</b><br><br>
+Olá! Sou especialista em análise de ativos industriais. Posso responder perguntas como:<br><br>
+• <b>"Diagnóstico atual"</b> — resumo completo do ativo<br>
+• <b>"Causa-raiz do alerta"</b> — análise de anomalias<br>
+• <b>"Ações imediatas"</b> — o que fazer agora<br>
+• <b>"Estimar RUL"</b> — vida útil restante<br>
+• <b>"Impacto no OEE"</b> — análise de eficiência<br>
+• <b>"Vibração"</b> ou <b>"Temperatura"</b> — leituras detalhadas<br>
+• <b>"Manutenção"</b> — plano e recomendações<br>
+• <b>"Sensor"</b> — status da rede e conectividade<br><br>
+Use os botões de atalho acima para respostas rápidas! 👆`;
+  }
+
+  // — Fallback genérico com dados do ativo
+  return `🤖 <b>Agente Omega</b><br><br>
+Analisei sua pergunta sobre <b>${a.name}</b>.<br><br>
+Dados atuais do ativo:<br>
+• Vibração: <b>${a.rms.toFixed(2)} g</b> ${vibCrit?'🔴':vibWarn?'🟡':'✅'}<br>
+• Temperatura: <b>${a.bearing.toFixed(1)}°C</b> ${tempCrit?'🔴':tempWarn?'🟡':'✅'}<br>
+• Saúde: <b>${a.health}%</b> | OEE: <b>${a.oee}%</b><br><br>
+Para diagnósticos específicos, use os atalhos rápidos ou pergunte sobre: <b>vibração, temperatura, OEE, manutenção, RUL</b> ou <b>diagnóstico atual</b>.`;
+}
+
+function sendChat(){
+  const input=document.getElementById('chatIn');
+  const text=input.value.trim();if(!text)return;
+  input.value='';
+  const a=asset();
+  addMsg('user',text);
+  const el=document.getElementById('chatMsgs');
+  const typing=document.createElement('div');
+  typing.className='typing';
+  typing.innerHTML='<div class="t-dot"></div><div class="t-dot"></div><div class="t-dot"></div>';
+  el.appendChild(typing);el.scrollTop=el.scrollHeight;
+  document.getElementById('sendBtn').disabled=true;
+
+  const delay=400+Math.random()*600;
+  setTimeout(()=>{
+    typing.remove();
+    const response=localResponse(text,a);
+    addMsg('ai',response);
+    document.getElementById('sendBtn').disabled=false;
+  },delay);
+}
+
+document.getElementById('chatIn').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}
+});
+
+// ======== ENERGY ========
+function renderEnergy(){
+  const colors=['#7b2fbe','#8b1515','#1a8c4e','#c8941a','#2196F3','#FF5722'];
+  const baseOpts={responsive:true,maintainAspectRatio:false,animation:{duration:400},plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#6a5a80',font:{size:9}},grid:{color:'rgba(42,30,72,.4)'}},y:{ticks:{color:'#6a5a80',font:{family:'Space Mono',size:9},callback:v=>v+'kW'},grid:{color:'rgba(42,30,72,.4)'}}}};
+  if(energyChartInst)energyChartInst.destroy();
+  energyChartInst=new Chart(document.getElementById('energyChart'),{type:'bar',
+    data:{labels:ASSETS.map(a=>a.name.split(' ').slice(0,2).join(' ')),datasets:[{data:ASSETS.map(a=>a.power*(0.85+Math.random()*.3)),backgroundColor:colors.map(c=>c+'aa'),borderWidth:0,borderRadius:4}]},
+    options:baseOpts});
+  const totalPower=ASSETS.reduce((s,a)=>s+a.power,0);
+  const currentPower=Math.round(totalPower*(0.85+Math.random()*.15));
+  document.getElementById('energyKPIs').innerHTML=`
+    <div class="kpi kpi-pu"><div class="kpi-label">Consumo Total</div><div class="kpi-val" style="font-size:18px">${currentPower}<span class="kpi-unit"> kW</span></div><div class="kpi-sub">Nominal: ${totalPower} kW</div></div>
+    <div class="kpi kpi-gold"><div class="kpi-label">kWh / Peça</div><div class="kpi-val" style="font-size:18px">${(1.2+Math.random()*.6).toFixed(2)}<span class="kpi-unit"> kWh</span></div><div class="kpi-sub">Meta: 1.50 kWh</div></div>
+    <div class="kpi kpi-green"><div class="kpi-label">Custo Estimado Mensal</div><div class="kpi-val" style="font-size:18px">R$ ${(currentPower*720*0.65/1000).toFixed(0)}k</div><div class="kpi-sub">Tarifa: R$ 0,65/kWh</div></div>`;
+  const hours=Array.from({length:24},(_,i)=>`${String(i).padStart(2,'0')}:00`);
+  if(energyTrendInst)energyTrendInst.destroy();
+  energyTrendInst=new Chart(document.getElementById('energyTrendChart'),{type:'line',
+    data:{labels:hours,datasets:[{data:hours.map((_,i)=>{const base=i>=6&&i<=22?totalPower*0.85:totalPower*0.4;return Math.round(base*(0.9+Math.random()*.2));}),borderColor:'#7b2fbe',borderWidth:1.5,pointRadius:0,fill:true,backgroundColor:'rgba(123,47,190,.15)',tension:.4}]},
+    options:{...baseOpts,scales:{...baseOpts.scales,x:{...baseOpts.scales.x,ticks:{...baseOpts.scales.x.ticks,maxTicksLimit:8}}}}});
+}
+
+// ======== MAINTENANCE ========
+function renderMaintenance(){
+  const filtered=maintFilter==='all'?MAINT_LOG:MAINT_LOG.filter(m=>m.type===maintFilter);
+  const typeLabel={preventive:'Preventiva',corrective:'Corretiva',predictive:'Preditiva'};
+  const typeBadge={preventive:'mb-prev',corrective:'mb-corr',predictive:'mb-pred'};
+  const statusIcon={done:'✓',pending:'◷',scheduled:'📅'};
+  const statusClass={done:'mb-done',pending:'mb-pending',scheduled:'mb-sched'};
+  document.getElementById('maintList').innerHTML=filtered.length?filtered.map(m=>`
+    <div class="maint-row">
+      <div style="width:55px;flex-shrink:0"><span class="mono" style="font-size:10px;color:var(--text3)">${m.date}</span></div>
+      <div style="width:35px;flex-shrink:0"><span class="mono" style="font-size:10px;color:var(--text3)">${m.time}</span></div>
+      <span class="maint-badge ${typeBadge[m.type]}">${typeLabel[m.type]}</span>
+      <div style="flex:1;min-width:0">
+        <div style="color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.desc}</div>
+        <div style="font-size:9px;color:var(--text3);margin-top:2px">${m.asset} — ${m.tech}</div>
+      </div>
+      <span class="${statusClass[m.status]}" style="font-size:12px">${statusIcon[m.status]}</span>
+    </div>`).join(''):'<div style="color:var(--text3);font-size:11px;padding:20px 0;text-align:center">Nenhum registro</div>';
+}
+function filterMaint(f){
+  maintFilter=f;
+  ['all','preventive','corrective','predictive'].forEach(k=>{
+    const el=document.getElementById('mf-'+k);
+    if(el){el.style.borderColor=k===f?'var(--pu3)':'';el.style.color=k===f?'var(--pu2)':'';}
+  });
+  renderMaintenance();
+}
+
+// ======== INIT ========
+applyLang();
+renderChatPresets();
+renderPrescriptions();
+selectAsset('PH');
+updateAlertBadge();
+
+setTimeout(()=>{
+  addMsg('ai','Sistema inicializado. Monitorando <b>6 ativos</b> — Linha 1, MetalForm Indústria, Campinas.<br><br>⚠️ <b>Atenção:</b> detectei alertas críticos na <b>Prensa Hidráulica PH-02</b> — vibração elevada e temperatura de óleo acima do limiar. Recomendo diagnóstico imediato.<br><br>Use os atalhos rápidos ou descreva qualquer sintoma para análise.');
+},600);
+</script>
+</body>
+</html>
